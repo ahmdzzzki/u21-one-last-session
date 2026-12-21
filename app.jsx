@@ -75,18 +75,19 @@ function paintStory(canvas,img,theme,caption,name){
  }else{
  g.lineWidth=43;for(let i=0;i<5;i++){g.beginPath();g.ellipse(1030,1380,310+i*65,700+i*65,.6,0,7);g.strokeStyle=i%2?'#6e55fc':'#5333db';g.stroke()}
  }
- type('U21   |   BSI SCHOLARSHIP UNGGULAN',540,222,'bold 29px Arial')
+ const left=104,right=976
+ type('U21',left,216,'bold 43px Georgia',ink,96,'left')
+ type('BSI Scholarship Unggulan',222,214,'28px Arial',ink,388,'left')
+ type('23 Des ’26',right,216,'italic 36px Georgia',accent,222,'right')
  if(paper){
- type('Little',540,365,'italic 145px Georgia')
- type('Memories',540,485,'bold 151px Georgia',accent)
- g.strokeStyle=accent;g.lineWidth=6;g.beginPath();g.moveTo(248,516);g.quadraticCurveTo(530,486,822,516);g.stroke()
+ type('Little',left,373,'italic 117px Georgia',ink,250,'left')
+ type('Memories',right,455,'bold 136px Georgia',accent,641,'right')
  }else if(night){
- type('One Last',540,370,'119px Georgia')
- type('Session.',540,492,'italic 158px Georgia',accent)
+ type('One Last',left,361,'104px Georgia',ink,435,'left')
+ type('Session.',right,470,'italic 150px Georgia',accent,523,'right')
  }else{
- type('U21',90,404,'900 201px Arial',ink,550,'left')
- type('Wrapped',85,528,'900 165px Arial',accent,920,'left')
- g.save();g.translate(820,338);g.rotate(.14);box(-142,-59,284,118,ink,60);type('2026',0,29,'900 83px Arial','#391cac');g.restore()
+ type('U21',left,372,'900 148px Arial',ink,238,'left')
+ type('Wrapped',right,467,'900 142px Arial',accent,615,'right')
  }
  const message=caption.trim().replace(/\s+/g,' ')
  let lines=[],size=paper?56:52
@@ -102,9 +103,9 @@ function paintStory(canvas,img,theme,caption,name){
  }
  if(lines.length*size*1.24<=278)break
  }
- const bottom=1590-lines.length*size*1.24,top=theme===2?585:565
- const w=paper?886:960,h=bottom-top
- g.save();g.translate(540,(top+bottom)/2);if(paper)g.rotate(-.038)
+ const bottom=(message?1510:1540)-lines.length*size*1.24,top=paper?606:570
+ const w=paper?824:864,h=bottom-top
+ g.save();g.translate(540,(top+bottom)/2);if(paper)g.rotate(-.025)
  g.shadowColor='#14102b44';g.shadowBlur=35;g.shadowOffsetY=22
  const pad=paper?28:night?3:10
  box(-w/2-pad,-h/2-pad,w+2*pad,h+2*pad+(paper?28:0),paper?'#fffef7':ink,theme===2?66:5)
@@ -117,11 +118,10 @@ function paintStory(canvas,img,theme,caption,name){
  box(-w/2,-h/2,w,h,'#150d2f44');draw(Math.min(w/W,h/H))
  }else{box(-w/2,-h/2,w,h,night?'#28355a':paper?'#f2cbbc':'#533bd8');type('Pilih foto favoritmu',0,15,'44px Georgia')}
  g.restore()
- if(paper){g.rotate(.09);box(-122,-h/2-54,244,72,'#edb15bbd')}
+ if(paper){g.translate(-195,-h/2-22);g.rotate(-.12);box(-107,-30,214,60,'#edb15bbd')}
  g.restore()
- lines.forEach((l,i)=>type(l,540,bottom+65+(i+.78)*size*1.24,family+size+'px '+(theme===2?'Arial':'Georgia')))
- type(name,540,1710,'bold 39px Arial')
- type('23 DESEMBER 2026',540,1766,'bold 26px Arial',accent)
+ lines.forEach((l,i)=>type(l,left+8,bottom+130+(i+.8)*size*1.24,family+size+'px '+(theme===2?'Arial':'Georgia'),ink,856,'left'))
+ g.save();g.translate(right-6,1736);g.rotate(paper?-.042:0);type(name,0,0,theme===2?'bold 37px Arial':'italic 46px Georgia',accent,770,'right');g.restore()
 }
 function Studio({s,r,host,send}){
  const canvas=useRef(),[img,set]=useState(null),[caption,C]=useState(''),[theme,T]=useState(0),[msg,M]=useState(''),[shared,H]=useState(null)
@@ -216,3 +216,4 @@ function Page(){
 }
 
 createRoot(document.getElementById('root')).render(<Page/>)
+
