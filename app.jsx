@@ -1,0 +1,100 @@
+import React,{useState,useEffect,useRef} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Volume2,VolumeX,ArrowRight,ArrowLeft,Download} from 'lucide-react'
+function save(name,data){
+ const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function poster(name,copy,tag='MY 2027 COMMITMENT'){
+ const c=document.createElement('canvas');c.width=1080;c.height=1920
+ const g=c.getContext('2d'),ink='#241851'
+ g.fillStyle='#5942ea';g.fillRect(0,0,1080,1920)
+ function label(t,x,y,size,color=ink){g.fillStyle=color;g.font='bold '+size+'px Arial';g.fillText(t,x,y,870)}
+ function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ dot(960,120,255,'#ff8568');dot(130,1860,320,'#ffaada')
+ label('U21   /   23.12.26',85,136,43,'white');label('✳',812,213,185)
+ function card(x,y,w,h,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,50);g.fill()}
+ card(60,300,960,1360,'#fff9ee');label(tag,105,408,42,'#5739e6');label(name,105,540,82)
+ const wall=Array.isArray(copy)
+ function lines(t,width,size){g.font=size+'px Arial';let a=[''];for(const ch of Array.from(t)){if(ch==='\n'||g.measureText(a.at(-1)+ch).width>width)a.push('');if(ch!=='\n')a[a.length-1]+=ch}return a}
+ if(wall){copy.forEach((w,i)=>{let x=95+i%3*300,y=590+Math.floor(i/3)*145;card(x,y,285,136,['#feb5db','#ffda74','#a3e4ff'][i%3]);label(w.by,x+17,y+33,20);lines(w.msg,250,19).slice(0,4).forEach((l,j)=>g.fillText(l,x+17,y+57+j*21))})}
+ else {let size=57,a;do{a=lines(copy,860,size);if(a.length*size*1.3<980)break;size--}while(size>14);g.fillStyle=ink;a.slice(0,Math.floor(980/(size*1.3))).forEach((l,i)=>g.fillText(l,110,640+i*size*1.3))}
+ label('One Last Session.',80,1815,68);label('✹',825,1840,158,'#ffeb72')
+ const d=document.createElement('dialog');d.innerHTML='<img alt="Story U21"><p>Di HP, tekan lama gambar untuk menyimpan.</p><a download="U21.png">Unduh PNG</a><button>Tutup</button>';document.body.append(d)
+ let url=c.toDataURL('image/png');d.querySelector('img').src=d.querySelector('a').href=url;d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()
+ c.toBlob(blob=>{if(!blob||!navigator.canShare)return;let files=[new File([blob],'U21.png',{type:'image/png'})];if(navigator.canShare({files})){let btn=document.createElement('button');btn.textContent='Bagikan';btn.onclick=()=>navigator.share({files}).catch(()=>{});d.prepend(btn)}})
+}
+function Note({w,approve,i}){
+ const [big,B]=useState(false)
+ return <article className="sticky" style={{'--r':(i%3-1)*3+'deg'}}><button className={big?'':'short'} onClick={()=>B(!big)}>{w.msg}</button><small>✷ {w.by}</small>{approve&&!w.ok&&<button onClick={approve}>Tayangkan</button>}</article>
+}
+const lessons={
+13:[['01 / Pikiran','“Kalau aku minta bantuan, aku merepotkan.” Coba cek dulu apakah temanmu punya waktu.'],['02 / Emosi','Kenali rasa cemas sebelum mengiyakan semua tugas.'],['03 / Tindakan','“Aku bisa selesaikan desain jam 8. Bisa bantu cek isi sebelum jam 9?”']],
+14:[['Notice','Aku selalu bengong kalau tiga chat masuk bersamaan.'],['Manage','Matikan notifikasi 25 menit. Selesaikan satu bagian.'],['Learn','Minta tim menilai apakah jadwal update ini membantu.']],
+22:[['Amanah','Tanggung jawab tetap ada saat tidak ada yang mengawasi.'],['Akuntabilitas','Evaluasi harta pejabat memberi contoh pentingnya transparansi.'],['Muhasabah','Sebelum menagih tim, cek kembali janji yang kamu buat sendiri.']],
+23:[['Pemicu','Setiap selesai rapat'],['Rutinitas','Catat siapa mengerjakan apa dan kapan selesai.'],['Evaluasi','Jumat sore, cocokkan janji dengan hasil nyata.']],
+26:[['01 / Peta diri','Target semester 4 • memimpin satu proker tanpa telat tugas kuliah. Kekuatan • rapi menyusun jadwal. Sumber daya • partner divisi dan kalender.'],['02 / Area perbaikan','Sering ambil alih pekerjaan karena takut hasilnya beda. Akibatnya waktu belajar berkurang dan tim kehilangan kesempatan latihan.'],['03 / Stop · Start · Continue','Stop revisi diam-diam. Start sepakati contoh hasil dan cek progres H–3. Continue evaluasi mingguan.']]}
+function Page(){
+ const [s,S]=useState({}),[mode,M]=useState(''),[err,E]=useState(''),[sound,A]=useState(false),[idx,I]=useState(0),[draft,D]=useState({}),[clock,C]=useState(0)
+ const ref=useRef({}),r=ref.current,host=mode==='host',p=mode==='join',k=s.kind,n=s.n,names=s.roster||[],ids=s.ids||[],demo=r.demo
+ function ping(){if(!r.audio)return;let c=r.audio,o=c.createOscillator(),g=c.createGain();o.frequency.value=650;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.09,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.32);o.start();o.stop(c.currentTime+.33)}
+ async function send(act='',x=null){
+ if(act&&r.writing)return;if(act)r.writing=true; if(!r.mode||r.mode==='host'&&!r.host||!act&&r.busy)return
+ let seq=++r.seq;r.busy=true
+ try{let res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act,x,n:r.n,joined:s.joined?.[ids.indexOf(x)],host:r.host,token:r.token,gate:r.gate,stage:r.stage,demo:r.demo,})})
+ let t=await res.json();if(seq!==r.seq)return
+ if(!res.ok&&!t.error)throw Error();if(t.error){if(res.status===403){S({});r.n=undefined}E(t.error);if(res.status===403&&host){r.host='';sessionStorage.removeItem('mentor')}return}
+ if(t.open){r.n=undefined;S(t);E("")}if(t.token){D({});localStorage.removeItem(r.key+'notes');localStorage.setItem(r.key,t.token);r.token=t.token}
+ if(act){E('');r.busy=false;return send()}
+ if(t.n!==r.n||t.winner!==r.win||t.shown!==r.shown){ping();E('');if(t.n!==r.n){document.querySelector("dialog")?.close();window.scrollTo(0,0)}}
+ r.n=t.n;r.win=t.winner;r.shown=t.shown;S(t);if(r.off){r.off=false;E('')}
+ }catch{r.off=true;E('Koneksi terputus. Mencoba lagi…')}finally{if(act)r.writing=false;if(seq===r.seq)r.busy=false}
+ }
+ useEffect(()=>{let q=new URLSearchParams(location.hash.slice(1)),m=location.pathname.startsWith('/host')?'host':location.pathname.startsWith('/stage')?'stage':'join'
+ r.mode=m;r.seq=0;r.demo=location.search.includes('demo');r.key='u21-'+r.demo;r.token=m==="join"?localStorage.getItem(r.key):null;r.gate=q.get('room');r.stage=q.get('stage');r.host=m==='host'?sessionStorage.getItem('mentor'):null;M(m);D(JSON.parse(localStorage.getItem(r.key+'notes')||'{}'));send()
+ let a=setInterval(()=>{if(!r.busy)send()},2200),b=setInterval(()=>{C(Date.now());if(r.end&&r.end>=Date.now()&&r.end-Date.now()<3000)ping()},1000);return()=>{clearInterval(a);clearInterval(b)}},[])
+ r.end=s.end
+ const link=(stage=false)=>location.origin+(stage?'/stage':'/')+(demo?'?demo':'')+'#'+(stage?'stage='+s.stage:'room='+s.gate)
+ const form=(fn,children)=><form onSubmit={e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.currentTarget)))}}>{children}</form>
+ function change(key,v){let d={...draft,[key]:v};D(d);localStorage.setItem(r.key+'notes',JSON.stringify(d))}
+ let fields=['reflect','future'].includes(k),labels=k==='plan'?[]:s.opts||[],val=i=>draft[n+'-'+i]??(k==='plan'&&i===0?draft['24-1']:'')??'',remain=Math.max(0,Math.ceil((s.end-clock)/1000))
+ let csv=()=>save('U21.csv','Nama,Join UTC,Aktivitas,Voucher,Status\n'+s.stats.map(row=>{let prize=s.prizes.find(t=>names[t.i]===row[0]);return [...row,prize?.code,prize?prize.paid?'Dibayar':'Menunggu':''].join(',')}).join('\n'))
+ return <div className={['bye','letter'].includes(k)?'night':''}><header><div className="brand">✳ U21</div><span>{demo?'LATIHAN • ':''}23 DES 2026</span><button aria-label="Suara" onClick={()=>{r.audio=sound?null:new AudioContext();A(!sound);ping()}}>{sound?<Volume2/>:<VolumeX/>}</button></header>
+ {err&&<div className="error">{err}</div>}
+ {n==null?<main className="landing"><section><small>MENTORING  /  13</small><h1>One Last<br/><em>Session.</em></h1><p>Lead yourself before leading others.</p>
+ {host?form(v=>{sessionStorage.setItem('mentor',v.key);r.host=v.key;send()},<><input type="password" name="key" required placeholder="Password mentor"/><button>Buka dashboard →</button></>):s.open?form(v=>send('join',v.name),<><select name="name" required defaultValue=""><option disabled value="">Pilih nama kamu</option>{s.open.map(a=><option key={a}>{a}</option>)}</select><button>Gabung sesi <ArrowRight/></button><p>{s.count} sudah bergabung</p></>):<p>{err?'Minta link sesi ke Kak Zaki.':'Menghubungkan…'}</p>}
+ </section><div className="art">{Array.from({length:14},(_,i)=><i key={i} style={{transform:'rotate('+i*12+'deg)'}}/>)}<b>✳</b></div></main>:<main className={host?'host':''}>
+ <section key={n} className={"scene hue"+n%5}>
+ <small>{demo?'SIMULASI  /  ':''}{k==='vote'?'U21 WRAPPED  /  '+(n-2)+' OF 7':p?names[s.me]:'U21   /   '+ids.length+' HADIR'} {remain>0?' • '+Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0'):''}</small>
+ <progress max="34" value={n+1}/><div className="stamp">{({vote:'🏆',quiz:'⚡',gift:'🎁',mood:'🌤️',wall:'💌',letter:'✉️',roles:'🎤',plan:'🗺️',bye:'🌙'})[k]||['✹','✸','✿','☻'][n%4]}</div><h1>{s.title}</h1><p>{s.desc}</p>
+ {lessons[n]?.map(([t,v])=><details key={t} className="lesson" open={k==='plan'}><summary>{t}</summary>{v}</details>)}
+ {k==='plan'&&<a target="_blank" rel="noreferrer" href="https://docs.google.com/presentation/d/1tefl2I-nIEZESnSUEKXxF87kiG4bXRUdX_FA0pntji4/edit?usp=sharing">Worksheet resmi ↗</a>}
+ {p&&['👏','❤️','🔥'].map(x=><button key={x} onClick={()=>send('react',x)}>{x}</button>)}
+ <div className="float">{s.reactions.filter(r=>clock-r.time<4500).map(r=><span key={r.time}>{r.x}</span>)}</div>{k==="gift"&&s.winner&&<div aria-hidden="true" className="conf">{Array.from({length:28},(_,i)=><i key={i} style={{left:i*3.6+"%",animationDelay:i%6*.18+"s"}}>✦</i>)}</div>}
+ {['lobby','bye'].includes(k)&&<div className="chips">{(k==='bye'?names:ids.map(i=>names[i])).map((t,i)=><span style={{animationDelay:i*.13+'s'}} key={t}>{t}</span>)}</div>}
+ {k==='roles'&&['MC','Tilawah','Dokumentasi'].map((role,j)=><article key={role}><small>{role}</small><h2 key={s.roles[j]}>{names[s.roles[j]]||'—'}</h2>{host&&<><button onClick={()=>send('roles',{j})}>Acak</button><select value={s.roles[j]??''} onChange={e=>send('roles',{j,i:e.target.value})}><option disabled value="">Pilih</option>{ids.map(i=><option key={i} disabled={s.roles.includes(i)} value={i}>{names[i]}</option>)}</select></>}</article>)}
+ {host&&k==='roles'&&<button onClick={()=>send('roles',{j:-1})}>Acak semua</button>}
+ {(labels.length>0||k==='vote')&&!fields&&<><div className="choices">{(k==='vote'?ids:labels).map((v,j)=>{let id=k==='vote'?v:j;return <button className={s.correct===j?'green':s.choice===id?s.correct!=null?'red':'selected':''} key={id} disabled={!p||s.done||s.shown||id===s.me} onClick={()=>send('answer',id)}>{k==='vote'?names[v]:v} {s.result?' · '+(s.result[j]||0):''}{s.correct===j?' ✓':s.choice===id?s.correct!=null?' ✗':' • pilihanmu':''}</button>})}</div>
+ {s.why&&<article>{s.why}</article>}{s.winners.map(i=><h2 key={i}>✳ {names[i]} {s.me===i&&<button onClick={()=>poster(names[i],s.title,'U21 WRAPPED')}>Simpan award</button>}</h2>)}
+ {host&&!s.shown&&<button onClick={()=>send('show')}>Tutup & tampilkan hasil</button>}</>}
+ {fields&&labels.map((l,i)=><label key={l}>{l}{p&&<textarea value={val(i)} maxLength={400} onChange={e=>change(n+'-'+i,e.target.value)}/>}</label>)}
+ {fields&&p&&<><button onClick={()=>poster(names[s.me],labels.map((l,i)=>l+'\n'+val(i)).join('\n\n'),s.title)}>Story PNG</button>{!s.done&&<button disabled={!labels.every((_,i)=>val(i).trim())} onClick={()=>send('answer',true)}>Selesai</button>}</>}
+ {k==='wall'&&<>{p&&!s.done&&form(v=>send('answer',v),<><textarea name="msg" required maxLength={450}/><label><input type="checkbox" name="anon"/> Tampilkan anonim</label><button>Kirim</button></>)}<div className="board">{s.wall.map((w,i)=><Note key={i} i={i} w={w} approve={host?()=>send('approve',w.id):null}/>)}</div>{host&&<button onClick={()=>poster('U21',s.wall.filter(w=>w.ok),'ONE LAST MESSAGE • CUPLIKAN')}>Wall PNG</button>}</>}
+ {k==='gift'&&(s.winner?<h2 className="prize">✳ {names[s.winner]} · GoPay Rp20.000</h2>:host?<button onClick={()=>send('draw')}>Reveal winner</button>:<p>Menunggu pengumuman…</p>)}
+ {p&&n>=30&&(s.letter?<details className="lesson"><summary>💌 Buka surat dari Kak Zaki</summary><article>{s.letter}</article><button onClick={()=>poster(names[s.me],s.letter,'FROM ZAKI')}>Story PNG</button></details>:<p>Menunggu verifikasi perangkat oleh Kak Zaki.</p>)}
+ {p&&n>=31&&<><textarea maxLength={150} placeholder="Komitmenku" value={draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150)} onChange={e=>change('promise',e.target.value)}/><button onClick={()=>poster(names[s.me],draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150))}>Unduh kartu PNG</button></>}
+ {(labels.length||['vote','wall'].includes(k))?<p>{s.done?'✓ Tercatat · ':''}{s.total}/{ids.length} respons</p>:null}
+ {p&&s.prizes.map(v=><details key={v.code} className="reward"><summary>{+v.k===n?"🎁 Ketuk untuk buka hadiahmu":"Hadiah saya"}</summary><article className="prize" key={v.code}>{demo?'SIMULASI • ':''}{names[v.i]} · 23 Des 2026<h2>GoPay Rp20.000</h2>{v.code}<p>{v.paid?'Sudah dibayar':'Screenshot dan kirim ke Kak Zaki via WhatsApp.'}</p></article></details>)}
+ </section>
+ {host&&<aside><small>KONTROL MENTOR • {n+1}/{s.list.length}</small><select value={n} onChange={e=>send('go',+e.target.value)}>{s.list.map((t,i)=><option key={i} value={i}>{i+1}. {t}</option>)}</select>
+ <div className="nav"><button disabled={!n} onClick={()=>send('go',n-1)}><ArrowLeft/></button><button disabled={n===33} onClick={()=>send('go',n+1)}>Lanjut <ArrowRight/></button></div>
+ <p>{s.note}</p>{[1,3,5,0].map(i=><button key={i} onClick={()=>send('timer',i)}>{i?i+'m':'Stop'}</button>)}
+ <hr/><button onClick={()=>navigator.clipboard.writeText(link()).then(()=>alert('Link peserta disalin'),()=>prompt('Salin link',link()))}>Salin link peserta</button><a target="_blank" href={link(true)}>Buka Stage ↗</a>
+ <details><summary>Peserta & laporan ({ids.length})</summary>{ids.map(i=><p key={i}>{names[i]} · {s.stats[ids.indexOf(i)][2]} respons <button onClick={()=>send("verify",i)}>{s.verified.includes(i)?"✓ Batalkan verifikasi":"Verifikasi surat"}</button><button onClick={()=>confirm('Lepaskan perangkat? Respons tetap disimpan.')&&send('reset',i)}>Lepas</button></p>)}{names.length<20&&form(v=>send('add',v.name),<><input name="name" required pattern="[a-zA-Z][a-zA-Z .’\x27]{1,50}" placeholder="Nama tambahan"/><button>Tambah peserta</button></>)}<button onClick={csv}><Download/> CSV</button></details>
+ <details><summary>Surat personal</summary><select value={idx} onChange={e=>I(+e.target.value)}>{names.map((t,i)=><option value={i} key={i}>{t}</option>)}</select><div key={idx}>{form(v=>send('letter',{i:idx,msg:v.msg}),<><textarea maxLength={1500} rows={6} name="msg" defaultValue={s.letters[idx]} required/><button>Simpan</button> {s.letters[idx]?'✓ Tersimpan':''}</>)}</div></details>
+ <details><summary>Voucher ({s.prizes.length}/5)</summary>{s.prizes.map(v=><p key={v.k}>{names[v.i]} · {v.code} <button disabled={v.paid} onClick={()=>confirm('Transfer sudah berhasil?')&&send('paid',v.k)}>{v.paid?'Lunas':'Tandai lunas'}</button></p>)}</details>
+ <a href={demo?'/host':'/host?demo'}>{demo?'Kembali ke live':'Mode latihan →'}</a>{demo&&<><button onClick={()=>send('bots')}>+8 peserta demo</button><button onClick={()=>send('simulate')}>Isi respons demo</button></>}
+ </aside>}</main>}
+ <footer>BSI SCHOLARSHIP UNGGULAN　 /　 AHMAD ZAKI</footer></div>
+}
+
+createRoot(document.getElementById('root')).render(<Page/>)
