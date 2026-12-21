@@ -11,28 +11,89 @@ function poster(name,copy,tag='MY 2027 COMMITMENT'){
  function label(t,x,y,size,color=ink){g.fillStyle=color;g.font='bold '+size+'px Arial';g.fillText(t,x,y,870)}
  function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
  dot(960,120,255,'#ff8568');dot(130,1860,320,'#ffaada')
- label('U21   /   23.12.26',85,136,43,'white');label('✳',812,213,185)
+ label('U21   /   23.12.26',85,136,43,'white');label('',812,213,185)
  function card(x,y,w,h,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,50);g.fill()}
  card(60,300,960,1360,'#fff9ee');label(tag,105,408,42,'#5739e6');label(name,105,540,82)
  const wall=Array.isArray(copy)
  function lines(t,width,size){g.font=size+'px Arial';let a=[''];for(const ch of Array.from(t)){if(ch==='\n'||g.measureText(a.at(-1)+ch).width>width)a.push('');if(ch!=='\n')a[a.length-1]+=ch}return a}
  if(wall){copy.forEach((w,i)=>{let x=95+i%3*300,y=590+Math.floor(i/3)*145;card(x,y,285,136,['#feb5db','#ffda74','#a3e4ff'][i%3]);label(w.by,x+17,y+33,20);lines(w.msg,250,19).slice(0,4).forEach((l,j)=>g.fillText(l,x+17,y+57+j*21))})}
  else {let size=57,a;do{a=lines(copy,860,size);if(a.length*size*1.3<980)break;size--}while(size>14);g.fillStyle=ink;a.slice(0,Math.floor(980/(size*1.3))).forEach((l,i)=>g.fillText(l,110,640+i*size*1.3))}
- label('One Last Session.',80,1815,68);label('✹',825,1840,158,'#ffeb72')
+ label('One Last Session.',80,1815,68);label('',825,1840,158,'#ffeb72')
+ preview(c)
+}
+function preview(c){
  const d=document.createElement('dialog');d.innerHTML='<img alt="Story U21"><p>Di HP, tekan lama gambar untuk menyimpan.</p><a download="U21.png">Unduh PNG</a><button>Tutup</button>';document.body.append(d)
  let url=c.toDataURL('image/png');d.querySelector('img').src=d.querySelector('a').href=url;d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()
  c.toBlob(blob=>{if(!blob||!d.open)return;const fileUrl=URL.createObjectURL(blob);const link=d.querySelector('a');link.href=fileUrl;const view=document.createElement('a');view.href=fileUrl;view.target='_blank';view.rel='noopener';view.textContent='Buka gambar';d.append(view);d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(fileUrl),60000));if(!navigator.canShare)return;let files=[new File([blob],'U21.png',{type:'image/png'})];if(navigator.canShare({files})){let btn=document.createElement('button');btn.textContent='Bagikan';btn.onclick=()=>navigator.share({files}).catch(()=>{});d.prepend(btn)}})
 }
 function Note({w,approve,i}){
  const [big,B]=useState(false)
- return <article className="sticky" style={{'--r':(i%3-1)*3+'deg'}}><button className={big?'':'short'} onClick={()=>B(!big)}>{w.msg}</button><small>✷ {w.by}</small>{approve&&!w.ok&&<button onClick={approve}>Tayangkan</button>}</article>
+ return <article className="sticky" onPointerMove={e=>{let el=e.currentTarget,b=el.getBoundingClientRect();el.style.transform='perspective(620px) rotateX('+(0.5-(e.clientY-b.top)/b.height)*19+'deg) rotateY('+((e.clientX-b.left)/b.width-.5)*20+'deg)'}} onPointerLeave={e=>e.currentTarget.style.transform=''} style={{'--r':(i%3-1)*3+'deg'}}><button className={big?'':'short'} onClick={()=>B(!big)}>{w.msg}</button><small> {w.by}</small>{approve&&!w.ok&&<button onClick={approve}>Tayangkan</button>}</article>
 }
 const lessons={
 13:[['01 / Pikiran','“Kalau aku minta bantuan, aku merepotkan.” Coba cek dulu apakah temanmu punya waktu.'],['02 / Emosi','Kenali rasa cemas sebelum mengiyakan semua tugas.'],['03 / Tindakan','“Aku bisa selesaikan desain jam 8. Bisa bantu cek isi sebelum jam 9?”']],
 14:[['Notice','Aku selalu bengong kalau tiga chat masuk bersamaan.'],['Manage','Matikan notifikasi 25 menit. Selesaikan satu bagian.'],['Learn','Minta tim menilai apakah jadwal update ini membantu.']],
 22:[['Amanah','Tanggung jawab tetap ada saat tidak ada yang mengawasi.'],['Akuntabilitas','Evaluasi harta pejabat memberi contoh pentingnya transparansi.'],['Muhasabah','Sebelum menagih tim, cek kembali janji yang kamu buat sendiri.']],
 23:[['Pemicu','Setiap selesai rapat'],['Rutinitas','Catat siapa mengerjakan apa dan kapan selesai.'],['Evaluasi','Jumat sore, cocokkan janji dengan hasil nyata.']],
-26:[['01 / Peta diri','Target semester 4 • memimpin satu proker tanpa telat tugas kuliah. Kekuatan • rapi menyusun jadwal. Sumber daya • partner divisi dan kalender.'],['02 / Area perbaikan','Sering ambil alih pekerjaan karena takut hasilnya beda. Akibatnya waktu belajar berkurang dan tim kehilangan kesempatan latihan.'],['03 / Stop · Start · Continue','Stop revisi diam-diam. Start sepakati contoh hasil dan cek progres H–3. Continue evaluasi mingguan.']]}
+26:[['01 / Peta diri','Target semester 4 • memimpin satu proker tanpa telat tugas kuliah. Kekuatan • rapi menyusun jadwal. Sumber daya • partner divisi dan kalender.'],['02 / Area perbaikan','Sering ambil alih pekerjaan karena takut hasilnya beda. Akibatnya waktu belajar berkurang dan tim kehilangan kesempatan latihan.'],['03 / Stop · Start · Continue','Stop revisi diam-diam. Start sepakati contoh hasil dan cek progres tiga hari sebelumnya. Continue evaluasi mingguan.']]}
+function Music({n}){
+ const [on,set]=useState(false),ctx=useRef()
+ const mood=n>=27&&n!==29?2:[10,18,21,25].includes(n)?1:0
+ useEffect(()=>{if(!on)return
+ let c=ctx.current,j=0,seq=[[60,64,67,71,69,67,64,62],[60,67,72,76,74,69,64,67],[62,65,69,72,70,69,65,60]][mood]
+ function tick(){let t=c.currentTime
+ for(let key of [seq[j%8],j%4===0?seq[j%8]-12:null]){if(!key)continue
+ let o=c.createOscillator(),g=c.createGain();o.frequency.value=440*2**((key-69)/12);o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.033,t+.065);g.gain.exponentialRampToValueAtTime(.0001,t+1.8);o.start();o.stop(t+2)}j++}
+ tick();let timer=setInterval(tick,[580,310,775][mood]);return()=>clearInterval(timer)},[on,mood])
+ return <button onClick={()=>{ctx.current??=new AudioContext();on?ctx.current.suspend():ctx.current.resume();set(!on)}}>♫ {on?'Jeda':'Musik'}</button>
+}
+function Race({s,send,p,host,time}){
+ const a=s.race;if(!a)return null
+ let left=Math.ceil((a.start+20000-time)/1000),rank=[...s.leaders].sort((a,b)=>b.round-a.round),finished=a.correct!=null
+ return <div className="race"><article>Jawaban benar bernilai 100 poin ditambah maksimal 20 poin kecepatan. Skor ronde tertinggi menang. Jika seri, pemenang diundi. Satu voucher per orang. {s.n===29&&'Salah atau terlambat berarti gugur di ronde ini.'}</article>
+ {a.q>0&&<><small>SOAL {a.q} / 3 • {a.count} JAWABAN</small><h2>{a.question?.[0]||('Bersiap '+Math.max(1,left-20))}</h2>
+ {a.question&&!finished&&<strong>{Math.max(0,left)} detik</strong>}
+ {p&&!a.eligible&&<p>Kamu gugur. Yuk dukung temanmu!</p>}
+ <div className="choices">{a.question?.slice(1).map((v,i)=><button key={i} disabled={!p||!a.eligible||finished||a.mine!=null||left<=0} className={a.correct===i?'green':a.mine===i?finished?'red':'selected':''} onClick={()=>send('play',{q:a.q,ans:i})}>{v}{a.correct===i?' ✓':a.mine===i&&finished?' ✗':''}</button>)}</div></>}
+ {host&&!s.winner&&(!a.q||finished)&&(a.q<3?<button onClick={()=>send('start',a.q)}>Mulai soal {a.q+1}</button>:rank.some(l=>!l.won&&l.round)?<button onClick={()=>send('draw')}>Umumkan pemenang</button>:<button onClick={()=>send('retry')}>Belum ada kandidat. Ulangi ronde</button>)}
+ {finished&&<article><small>SKOR RONDE</small>{rank.filter(l=>l.round).map(l=><div key={l.i}>{s.roster[l.i]} • {l.round} {l.won?' • sudah menang':''}</div>)}</article>}
+ {s.winner&&<h2 className="prize">{s.roster[s.winner]} • GoPay Rp20.000</h2>}</div>
+}
+function Studio({s,r,host,send}){
+ const canvas=useRef(),[img,set]=useState(null),[caption,C]=useState('Satu ruang, dua belas cerita.'),[theme,T]=useState(0),[zoom,Z]=useState(1),[x,X]=useState(.5),[y,Y]=useState(.5),[msg,M]=useState(''),[shared,H]=useState(null)
+ const names=['Little Memories','One Last Session','U21 Wrapped']
+ useEffect(()=>{H(null);if(!s.photo)return;let live=true
+ fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'getPhoto',n:32,demo:r.demo,token:r.token,host:r.host,stage:r.stage})}).then(res=>res.json()).then(t=>{if(live&&t.pic)H(t.pic)}).catch(()=>M('Coba muat ulang foto bersama.'));return()=>{live=false}},[s.photo])
+ async function load(src){try{let pic=new Image();pic.src=src;await pic.decode();set(pic);Z(1);X(.5);Y(.5);M('')}catch{M('Foto tidak terbaca. Coba JPG atau PNG.')}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}}
+ function upload(){let c=document.createElement('canvas'),k=Math.min(1,1920/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.82);if(data.length>1700000)data=c.toDataURL('image/jpeg',.48);if(data.length>1700000)return M('Pilih foto beresolusi lebih kecil.');send('photo',data)}
+ useEffect(()=>{let g=canvas.current.getContext('2d'),ink=['#46233a','#fff9ee','#1c1858'][theme],bg=['#ffd4de','#241f46','#cefc65'][theme]
+ g.fillStyle=bg;g.fillRect(0,0,1080,1920)
+ function text(t,x,y,size){g.font='bold '+size+'px '+(theme===1?'Georgia':'Arial');g.fillStyle=ink;g.fillText(t,x,y,924)}
+ text('U21   |   BSI Scholarship Unggulan',75,155,39);text(names[theme],70,320,110)
+ g.save();g.translate(540,925);g.rotate([-.045,0,.035][theme]);let w=900,h=[890,1050,800][theme]
+ g.fillStyle='white';g.fillRect(-480,-h/2-30,960,h+100);g.beginPath();g.rect(-450,-h/2,w,h);g.clip()
+ if(img){let scale=Math.max(w/img.width,h/img.height)*zoom,W=img.width*scale,H=img.height*scale;g.drawImage(img,-450-(W-w)*x,-h/2-(H-h)*y,W,H)}
+ else{g.fillStyle='#e8ddf9';g.fillRect(-450,-h/2,w,h);g.fillStyle='#38265b';g.font='45px Arial';g.fillText('Tambahkan fotomu',-190,0)}
+ g.restore();let lines=[''];g.font='bold 44px Arial';for(let ch of caption){if(g.measureText(lines.at(-1)+ch).width>890)lines.push('');lines[lines.length-1]+=ch}lines.forEach((l,i)=>text(l,75,1580+i*57,44));text((s.roster[s.me]||'Ahmad Zaki')+'   •   23 Desember 2026',75,1820,35)
+ },[img,theme,caption,x,y,zoom])
+ return <div className="studio"><canvas width="1080" height="1920" ref={canvas}/><div><label>Pilih foto dari galeri • rasio bebas, saran 1:1<input type="file" accept="image/*" onChange={e=>{let f=e.target.files[0];if(f)load(URL.createObjectURL(f))}}/></label>
+ {shared&&<button onClick={()=>load(shared)}>Gunakan foto bersama</button>}
+ {host&&<><button disabled={!img} onClick={()=>confirm('Bagikan foto asli yang sudah diperkecil ke seluruh peserta sesi ini?')&&upload()}>Bagikan foto ke sesi</button>{shared&&<button onClick={()=>send('photo',null)}>Tarik foto bersama</button>}</>}
+ <select value={theme} onChange={e=>T(+e.target.value)}>{names.map((v,i)=><option value={i} key={v}>{v}</option>)}</select>
+ <label>Caption<input value={caption} maxLength={90} onChange={e=>C(e.target.value)}/></label>
+ {[[zoom,Z,'Zoom'],[x,X,'Geser horizontal'],[y,Y,'Geser vertikal']].map(([v,f,t],i)=><label key={t}>{t}<input type="range" min={i?0:1} max={i?1:3} step=".01" value={v} onChange={e=>f(+e.target.value)}/></label>)}
+ <button disabled={!img} onClick={()=>preview(canvas.current)}>Simpan Story PNG</button>{msg}</div></div>
+}
+function Illustration({n}){
+ const city=n===22,bridge=n===24,book=n===14||n===26
+ return <svg className="illustration" viewBox="0 0 520 310" role="img" aria-label={city?'Arsitektur kota dan manuskrip':bridge?'Jembatan menuju tujuan':book?'Buku terbuka':'Menapaki tangga menuju tujuan'}>
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stopColor="#6953e6"/><stop offset="1" stopColor="#ffc4b1"/></linearGradient></defs>
+ <rect width="520" height="310" rx="30" fill="url(#sky)"/><circle className="sun" cx="382" cy="90" r="57" fill="#ffe078"/>
+ <path d="M0 220Q110 100 246 220T520 180V280Q520 310 490 310H30Q0 310 0 280Z" fill="#563190"/>
+ {city?<g><path fill="#ffe6be" d="M45 260V160H206V260M75 160Q72 100 125 78Q178 100 175 160M205 260V72L221 42L237 72V260"/>{[64,112,160].map(x=><path key={x} transform={'translate('+x+' 183)'} fill="#653874" d="M0 77V20Q15 -10 30 20V77Z"/>)}<path fill="#ff9260" d="M260 165L452 138L488 248L291 277Z"/>{[0,23,46].map(y=><path key={y} transform={'translate(0 '+y+')'} d="M300 184L436 165" stroke="#793361" strokeWidth="8"/>)}</g>:bridge?<g stroke="#ffdf80" fill="none" strokeWidth="9"><path d="M80 260V70M440 260V70M25 110Q260 260 495 110"/><path className="build" d="M18 218H505" strokeWidth="24"/></g>:book?<g className="sun"><path fill="#ff9972" d="M60 100L260 143L460 100V255L260 287L60 255Z"/><path fill="#fff5dc" d="M70 78Q190 55 260 125Q330 55 450 78V229Q345 214 260 264Q175 214 70 229Z"/><path stroke="#e99c75" strokeWidth="6" d="M260 125V264M108 125L213 142M108 162L213 179M300 142L405 125M300 179L405 162"/></g>:<g>{[0,1,2,3,4].map(i=><g key={i} transform={'translate('+(48+78*i)+' '+(241-37*i)+')'}><rect width="78" height={40+i*37} fill={i%2?'#ff9462':'#ffcf68'}/><path d="M0 0L29 -18H107L78 0" fill="#fff4c6"/></g>)}<g className="climb" stroke="#25194d" strokeWidth="13" strokeLinecap="round"><path d="M82 235L96 201L123 230M96 201V160M73 184L96 167L124 177" fill="none"/><circle cx="96" cy="137" r="13" fill="#ffc399"/></g></g>}
+ </svg>
+}
+
 function Page(){
  const [s,S]=useState({}),[mode,M]=useState(''),[err,E]=useState(''),[sound,A]=useState(false),[idx,I]=useState(0),[draft,D]=useState({}),[clock,C]=useState(0)
  const ref=useRef({}),r=ref.current,host=mode==='host',p=mode==='join',k=s.kind,n=s.n,names=s.roster||[],ids=s.ids||[],demo=r.demo
@@ -46,7 +107,7 @@ function Page(){
  if(t.open){r.n=undefined;S(t);E("")}if(t.token){D({});localStorage.removeItem(r.key+'notes');localStorage.setItem(r.key,t.token);r.token=t.token}
  if(act){E('');r.busy=false;return send()}
  if(t.n!==r.n||t.winner!==r.win||t.shown!==r.shown){ping();E('');if(t.n!==r.n){document.querySelector("dialog")?.close();window.scrollTo(0,0)}}
- r.n=t.n;r.win=t.winner;r.shown=t.shown;S(t);if(r.off){r.off=false;E('')}
+ if(t.now)r.offset=t.now-Date.now();r.n=t.n;r.win=t.winner;r.shown=t.shown;S(t);if(r.off){r.off=false;E('')}
  }catch{r.off=true;E('Koneksi terputus. Mencoba lagi…')}finally{if(act)r.writing=false;if(seq===r.seq)r.busy=false}
  }
  useEffect(()=>{let q=new URLSearchParams(location.hash.slice(1)),m=location.pathname.startsWith('/host')?'host':location.pathname.startsWith('/stage')?'stage':'join'
@@ -58,14 +119,15 @@ function Page(){
  function change(key,v){let d={...draft,[key]:v};D(d);localStorage.setItem(r.key+'notes',JSON.stringify(d))}
  let fields=['reflect','future'].includes(k),labels=k==='plan'?[]:s.opts||[],val=i=>draft[n+'-'+i]??(k==='plan'&&i===0?draft['24-1']:'')??'',remain=Math.max(0,Math.ceil((s.end-clock)/1000))
  let csv=()=>save('U21.csv','Nama,Join UTC,Aktivitas,Voucher,Status\n'+s.stats.map(row=>{let prize=s.prizes.find(t=>names[t.i]===row[0]);return [...row,prize?.code,prize?prize.paid?'Dibayar':'Menunggu':''].join(',')}).join('\n'))
- return <div className={['bye','letter'].includes(k)?'night':''}><header><div className="brand">✳ U21</div><span>{demo?'LATIHAN • ':''}23 DES 2026</span><button aria-label="Suara" onClick={()=>{r.audio=sound?null:new AudioContext();A(!sound);ping()}}>{sound?<Volume2/>:<VolumeX/>}</button></header>
+ return <div className={['bye','letter'].includes(k)?'night':''}><header><div className="brand">U21 | BSI Scholarship Unggulan</div><Music n={n}/><span>{demo?'LATIHAN • ':''}23 DES 2026</span><button aria-label="Suara" onClick={()=>{r.audio=sound?null:new AudioContext();A(!sound);ping()}}>{sound?<Volume2/>:<VolumeX/>}</button></header>
+ {s.leaders&&<details className="ranking"><summary>Leaderboard • {s.leaders[0]?.points||0} poin tertinggi</summary>{s.leaders.map((l,i)=><div key={l.i}>{i+1}. {names[l.i]} • {l.points} poin {l.won?' • voucher':''}</div>)}</details>}
  {err&&<div className="error">{err}</div>}
  {n==null?<main className="landing"><section><small>MENTORING  /  13</small><h1>One Last<br/><em>Session.</em></h1><p>Lead yourself before leading others.</p>
  {host?form(v=>{sessionStorage.setItem('mentor',v.key);r.host=v.key;send()},<><input type="password" name="key" required placeholder="Password mentor"/><button>Buka dashboard →</button></>):s.open?form(v=>send('join',v.name),<><select name="name" required defaultValue=""><option disabled value="">Pilih nama kamu</option>{s.open.map(a=><option key={a}>{a}</option>)}</select><button>Gabung sesi <ArrowRight/></button><p>{s.count} sudah bergabung</p></>):<p>{err?'Minta link sesi ke Kak Zaki.':'Menghubungkan…'}</p>}
- </section><div className="art">{Array.from({length:14},(_,i)=><i key={i} style={{transform:'rotate('+i*12+'deg)'}}/>)}<b>✳</b></div></main>:<main className={host?'host':''}>
+ </section><div className="art">{Array.from({length:14},(_,i)=><i key={i} style={{transform:'rotate('+i*12+'deg)'}}/>)}<b></b></div></main>:<main className={host?'host':''}>
  <section key={n} className={"scene hue"+n%5}>
  <small>{demo?'SIMULASI  /  ':''}{k==='vote'?'U21 WRAPPED  /  '+(n-2)+' OF 7':p?names[s.me]:'U21   /   '+ids.length+' HADIR'} {remain>0?' • '+Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0'):''}</small>
- <progress max="34" value={n+1}/><div className="stamp">{({vote:'🏆',quiz:'⚡',gift:'🎁',mood:'🌤️',wall:'💌',letter:'✉️',roles:'🎤',plan:'🗺️',bye:'🌙'})[k]||['✹','✸','✿','☻'][n%4]}</div><h1>{s.title}</h1><p>{s.desc}</p>
+ <progress max="34" value={n+1}/>{[0,13,14,22,23,24,26].includes(n)&&<Illustration n={n}/>}<h1>{s.title.replaceAll("-"," ")}</h1><p>{s.desc}</p>
  {lessons[n]?.map(([t,v])=><details key={t} className="lesson" open={k==='plan'}><summary>{t}</summary>{v}</details>)}
  {k==='plan'&&<a target="_blank" rel="noreferrer" href="https://docs.google.com/presentation/d/1tefl2I-nIEZESnSUEKXxF87kiG4bXRUdX_FA0pntji4/edit?usp=sharing">Worksheet resmi ↗</a>}
  {p&&['👏','❤️','🔥'].map(x=><button key={x} onClick={()=>send('react',x)}>{x}</button>)}
@@ -74,19 +136,20 @@ function Page(){
  {k==='roles'&&['MC','Tilawah','Dokumentasi'].map((role,j)=><article key={role}><small>{role}</small><h2 key={s.roles[j]}>{names[s.roles[j]]||'—'}</h2>{host&&<><button onClick={()=>send('roles',{j})}>Acak</button><select value={s.roles[j]??''} onChange={e=>send('roles',{j,i:e.target.value})}><option disabled value="">Pilih</option>{ids.map(i=><option key={i} disabled={s.roles.includes(i)} value={i}>{names[i]}</option>)}</select></>}</article>)}
  {host&&k==='roles'&&<button onClick={()=>send('roles',{j:-1})}>Acak semua</button>}
  {(labels.length>0||k==='vote')&&!fields&&<><div className="choices">{(k==='vote'?ids:labels).map((v,j)=>{let id=k==='vote'?v:j;return <button className={s.correct===j?'green':s.choice===id?s.correct!=null?'red':'selected':''} key={id} disabled={!p||s.done||s.shown||id===s.me} onClick={()=>send('answer',id)}>{k==='vote'?names[v]:v} {s.result?' · '+(s.result[j]||0):''}{s.correct===j?' ✓':s.choice===id?s.correct!=null?' ✗':' • pilihanmu':''}</button>})}</div>
- {s.why&&<article>{s.why}</article>}{s.winners.map(i=><h2 key={i}>✳ {names[i]} {s.me===i&&<button onClick={()=>poster(names[i],s.title,'U21 WRAPPED')}>Simpan award</button>}</h2>)}
+ {s.why&&<article>{s.why}</article>}{s.winners.map(i=><h2 key={i}> {names[i]} {s.me===i&&<button onClick={()=>poster(names[i],s.title,'U21 WRAPPED')}>Simpan award</button>}</h2>)}
  {host&&!s.shown&&<button onClick={()=>send('show')}>Tutup & tampilkan hasil</button>}</>}
  {fields&&labels.map((l,i)=><label key={l}>{l}{p&&<textarea value={val(i)} maxLength={400} onChange={e=>change(n+'-'+i,e.target.value)}/>}</label>)}
  {fields&&p&&<><button onClick={()=>poster(names[s.me],labels.map((l,i)=>l+'\n'+val(i)).join('\n\n'),s.title)}>Story PNG</button>{!s.done&&<button disabled={!labels.every((_,i)=>val(i).trim())} onClick={()=>send('answer',true)}>Selesai</button>}</>}
  {k==='wall'&&<>{p&&!s.done&&form(v=>send('answer',v),<><textarea name="msg" required maxLength={450}/><label><input type="checkbox" name="anon"/> Tampilkan anonim</label><button>Kirim</button></>)}<div className="board">{s.wall.map((w,i)=><Note key={i} i={i} w={w} approve={host?()=>send('approve',w.id):null}/>)}</div>{host&&<button onClick={()=>poster('U21',s.wall.filter(w=>w.ok),'ONE LAST MESSAGE • CUPLIKAN')}>Wall PNG</button>}</>}
- {k==='gift'&&(s.winner?<h2 className="prize">✳ {names[s.winner]} · GoPay Rp20.000</h2>:host?<button onClick={()=>send('draw')}>Reveal winner</button>:<p>Menunggu pengumuman…</p>)}
- {p&&n>=30&&(s.letter?<details className="lesson"><summary>💌 Buka surat dari Kak Zaki</summary><article>{s.letter}</article><button onClick={()=>poster(names[s.me],s.letter,'FROM ZAKI')}>Story PNG</button></details>:<p>Menunggu verifikasi perangkat oleh Kak Zaki.</p>)}
- {p&&n>=31&&<><textarea maxLength={150} placeholder="Komitmenku" value={draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150)} onChange={e=>change('promise',e.target.value)}/><button onClick={()=>poster(names[s.me],draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150))}>Unduh kartu PNG</button></>}
+ {k==='gift'&&<Race s={s} send={send} p={p} host={host} time={clock+(r.offset||0)}/>}
+ {n===32&&(p||host)&&<Studio s={s} r={r} host={host} send={send}/>}
+ {p&&(n===30||n===33)&&(s.letter?<details className="lesson envelope"><summary>Buka surat dari Kak Zaki</summary><article>{s.letter}</article><button onClick={()=>poster(names[s.me],s.letter,'FROM ZAKI')}>Story PNG</button></details>:<p>Menunggu verifikasi perangkat oleh Kak Zaki.</p>)}
+ {p&&(n===31||n===33)&&<><textarea maxLength={150} placeholder="Komitmenku" value={draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150)} onChange={e=>change('promise',e.target.value)}/><button onClick={()=>poster(names[s.me],draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150))}>Unduh kartu PNG</button></>}
  {(labels.length||['vote','wall'].includes(k))?<p>{s.done?'✓ Tercatat · ':''}{s.total}/{ids.length} respons</p>:null}
  {p&&s.prizes.map(v=><details key={v.code} className="reward"><summary>{+v.k===n?"🎁 Ketuk untuk buka hadiahmu":"Hadiah saya"}</summary><article className="prize" key={v.code}>{demo?'SIMULASI • ':''}{names[v.i]} · 23 Des 2026<h2>GoPay Rp20.000</h2>{v.code}<p>{v.paid?'Sudah dibayar':'Screenshot dan kirim ke Kak Zaki via WhatsApp.'}</p></article></details>)}
  </section>
  {host&&<aside><small>KONTROL MENTOR • {n+1}/{s.list.length}</small><select value={n} onChange={e=>send('go',+e.target.value)}>{s.list.map((t,i)=><option key={i} value={i}>{i+1}. {t}</option>)}</select>
- <div className="nav"><button disabled={!n} onClick={()=>send('go',n-1)}><ArrowLeft/></button><button disabled={n===33} onClick={()=>send('go',n+1)}>Lanjut <ArrowRight/></button></div>
+ <div className="nav"><button disabled={!n} onClick={()=>send('go',n-1)}><ArrowLeft/></button><button disabled={n===33} onClick={()=>{if(k!=="gift"||s.winner||confirm("Lewati tantangan tanpa mengumumkan hadiah?"))send("go",n+1)}}>Lanjut <ArrowRight/></button></div>
  <p>{s.note}</p>{[1,3,5,0].map(i=><button key={i} onClick={()=>send('timer',i)}>{i?i+'m':'Stop'}</button>)}
  <hr/><button onClick={()=>navigator.clipboard.writeText(link()).then(()=>alert('Link peserta disalin'),()=>prompt('Salin link',link()))}>Salin link peserta</button><a target="_blank" href={link(true)}>Buka Stage ↗</a>
  <details><summary>Peserta & laporan ({ids.length})</summary>{ids.map(i=><p key={i}>{names[i]} · {s.stats[ids.indexOf(i)][2]} respons <button onClick={()=>send("verify",i)}>{s.verified.includes(i)?"✓ Batalkan verifikasi":"Verifikasi surat"}</button><button onClick={()=>confirm('Lepaskan perangkat? Respons tetap disimpan.')&&send('reset',i)}>Lepas</button></p>)}{names.length<20&&form(v=>send('add',v.name),<><input name="name" required pattern="[a-zA-Z][a-zA-Z .’\x27]{1,50}" placeholder="Nama tambahan"/><button>Tambah peserta</button></>)}<button onClick={csv}><Download/> CSV</button></details>
