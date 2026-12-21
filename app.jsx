@@ -59,30 +59,85 @@ function Race({s,send,p,host,time}){
  {finished&&<article><small>SKOR RONDE</small>{rank.filter(l=>l.round).map(l=><div key={l.i}>{s.roster[l.i]} • {l.round} {l.won?' • sudah menang':''}</div>)}</article>}
  {s.winner&&<h2 className="prize">{s.roster[s.winner]} • GoPay Rp20.000</h2>}</div>
 }
+function paintStory(canvas,img,theme,caption,name){
+ const g=canvas.getContext('2d'),paper=theme===0,night=theme===1
+ const ink=['#522234','#fff5dd','#e0ff62'][theme],accent=['#b63545','#eed199','#ff9cdf'][theme]
+ function box(x,y,w,h,c,r=0){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+ function type(t,x,y,font,color=ink,width=910,align='center'){
+ g.textAlign=align;g.font=font;g.fillStyle=color;g.fillText(t,x,y,width)}
+ const bg=g.createLinearGradient(0,0,760,1920)
+ ;[['#fff4dd','#ffd8c6'],['#090e26','#384978'],['#4021be','#241699']][theme].forEach((c,i)=>bg.addColorStop(i,c))
+ box(0,0,1080,1920,bg)
+ if(paper){
+ for(let i=0;i<18000;i++)box((i*653.3)%1080,(i*i*13.73)%1920,2,2,'#7535220c')
+ }else if(night){
+ for(let i=0;i<160;i++)box(i*143.33%1080,i*i*5.29%1920,i%3+1,i%3+1,'#ffefcb99',2)
+ }else{
+ g.lineWidth=43;for(let i=0;i<5;i++){g.beginPath();g.ellipse(1030,1380,310+i*65,700+i*65,.6,0,7);g.strokeStyle=i%2?'#6e55fc':'#5333db';g.stroke()}
+ }
+ type('U21   |   BSI SCHOLARSHIP UNGGULAN',540,222,'bold 29px Arial')
+ if(paper){
+ type('Little',540,365,'italic 145px Georgia')
+ type('Memories',540,485,'bold 151px Georgia',accent)
+ g.strokeStyle=accent;g.lineWidth=6;g.beginPath();g.moveTo(248,516);g.quadraticCurveTo(530,486,822,516);g.stroke()
+ }else if(night){
+ type('One Last',540,370,'119px Georgia')
+ type('Session.',540,492,'italic 158px Georgia',accent)
+ }else{
+ type('U21',90,404,'900 201px Arial',ink,550,'left')
+ type('Wrapped',85,528,'900 165px Arial',accent,920,'left')
+ g.save();g.translate(820,338);g.rotate(.14);box(-142,-59,284,118,ink,60);type('2026',0,29,'900 83px Arial','#391cac');g.restore()
+ }
+ const message=caption.trim().replace(/\s+/g,' ')
+ let lines=[],size=paper?56:52
+ const family=theme===2?'bold ':'italic '
+ for(;message&&size>=22;size-=2){
+ g.font=family+size+'px '+(theme===2?'Arial':'Georgia')
+ lines=['']
+ for(let word of message.split(' ')){
+ let next=(lines.at(-1)+' '+word).trim()
+ if(g.measureText(next).width<=880){lines[lines.length-1]=next;continue}
+ if(lines.at(-1))lines.push('')
+ for(const ch of word){if(g.measureText(lines.at(-1)+ch).width>880)lines.push('');lines[lines.length-1]+=ch}
+ }
+ if(lines.length*size*1.24<=278)break
+ }
+ const bottom=1590-lines.length*size*1.24,top=theme===2?585:565
+ const w=paper?886:960,h=bottom-top
+ g.save();g.translate(540,(top+bottom)/2);if(paper)g.rotate(-.038)
+ g.shadowColor='#14102b44';g.shadowBlur=35;g.shadowOffsetY=22
+ const pad=paper?28:night?3:10
+ box(-w/2-pad,-h/2-pad,w+2*pad,h+2*pad+(paper?28:0),paper?'#fffef7':ink,theme===2?66:5)
+ g.shadowColor='transparent'
+ g.save();g.beginPath();g.roundRect(-w/2,-h/2,w,h,theme===2?56:2);g.clip()
+ if(img){
+ const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height
+ function draw(scale){g.drawImage(img,-W*scale/2,-H*scale/2,W*scale,H*scale)}
+ g.save();g.filter='blur(32px)';draw(Math.max(w/W,h/H)*1.2);g.restore()
+ box(-w/2,-h/2,w,h,'#150d2f44');draw(Math.min(w/W,h/H))
+ }else{box(-w/2,-h/2,w,h,night?'#28355a':paper?'#f2cbbc':'#533bd8');type('Pilih foto favoritmu',0,15,'44px Georgia')}
+ g.restore()
+ if(paper){g.rotate(.09);box(-122,-h/2-54,244,72,'#edb15bbd')}
+ g.restore()
+ lines.forEach((l,i)=>type(l,540,bottom+65+(i+.78)*size*1.24,family+size+'px '+(theme===2?'Arial':'Georgia')))
+ type(name,540,1710,'bold 39px Arial')
+ type('23 DESEMBER 2026',540,1766,'bold 26px Arial',accent)
+}
 function Studio({s,r,host,send}){
- const canvas=useRef(),[img,set]=useState(null),[caption,C]=useState('Satu ruang, dua belas cerita.'),[theme,T]=useState(0),[zoom,Z]=useState(1),[x,X]=useState(.5),[y,Y]=useState(.5),[msg,M]=useState(''),[shared,H]=useState(null)
+ const canvas=useRef(),[img,set]=useState(null),[caption,C]=useState(''),[theme,T]=useState(0),[msg,M]=useState(''),[shared,H]=useState(null)
  const names=['Little Memories','One Last Session','U21 Wrapped']
  useEffect(()=>{H(null);if(!s.photo)return;let live=true
  fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'getPhoto',n:32,demo:r.demo,token:r.token,host:r.host,stage:r.stage})}).then(res=>res.json()).then(t=>{if(live&&t.pic)H(t.pic)}).catch(()=>M('Coba muat ulang foto bersama.'));return()=>{live=false}},[s.photo])
- async function load(src){try{let pic=new Image();pic.src=src;await pic.decode();set(pic);Z(1);X(.5);Y(.5);M('')}catch{M('Foto tidak terbaca. Coba JPG atau PNG.')}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}}
+ async function load(src){try{let pic=new Image();pic.src=src;await pic.decode();set(pic);M('')}catch{M('Foto tidak terbaca. Coba JPG atau PNG.')}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}}
  function upload(){let c=document.createElement('canvas'),k=Math.min(1,1920/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.82);if(data.length>1700000)data=c.toDataURL('image/jpeg',.48);if(data.length>1700000)return M('Pilih foto beresolusi lebih kecil.');send('photo',data)}
- useEffect(()=>{let g=canvas.current.getContext('2d'),ink=['#46233a','#fff9ee','#1c1858'][theme],bg=['#ffd4de','#241f46','#cefc65'][theme]
- g.fillStyle=bg;g.fillRect(0,0,1080,1920)
- function text(t,x,y,size){g.font='bold '+size+'px '+(theme===1?'Georgia':'Arial');g.fillStyle=ink;g.fillText(t,x,y,924)}
- text('U21   |   BSI Scholarship Unggulan',75,155,39);text(names[theme],70,320,110)
- g.save();g.translate(540,925);g.rotate([-.045,0,.035][theme]);let w=900,h=[890,1050,800][theme]
- g.fillStyle='white';g.fillRect(-480,-h/2-30,960,h+100);g.beginPath();g.rect(-450,-h/2,w,h);g.clip()
- if(img){let scale=Math.max(w/img.width,h/img.height)*zoom,W=img.width*scale,H=img.height*scale;g.drawImage(img,-450-(W-w)*x,-h/2-(H-h)*y,W,H)}
- else{g.fillStyle='#e8ddf9';g.fillRect(-450,-h/2,w,h);g.fillStyle='#38265b';g.font='45px Arial';g.fillText('Tambahkan fotomu',-190,0)}
- g.restore();let lines=[''];g.font='bold 44px Arial';for(let ch of caption){if(g.measureText(lines.at(-1)+ch).width>890)lines.push('');lines[lines.length-1]+=ch}lines.forEach((l,i)=>text(l,75,1580+i*57,44));text((s.roster[s.me]||'Ahmad Zaki')+'   •   23 Desember 2026',75,1820,35)
- },[img,theme,caption,x,y,zoom])
- return <div className="studio"><canvas width="1080" height="1920" ref={canvas}/><div><label>Pilih foto dari galeri • rasio bebas, saran 1:1<input type="file" accept="image/*" onChange={e=>{let f=e.target.files[0];if(f)load(URL.createObjectURL(f))}}/></label>
+ const owner=s.roster[s.me]||'Ahmad Zaki'
+ useEffect(()=>{paintStory(canvas.current,img,theme,caption,owner)},[img,theme,caption,owner])
+ return <div className="studio"><canvas width="1080" height="1920" ref={canvas}/><div><label>Pilih foto dari galeri • semua rasio<input type="file" accept="image/*" onChange={e=>{let f=e.target.files[0];if(f)load(URL.createObjectURL(f))}}/></label>
  {shared&&<button onClick={()=>load(shared)}>Gunakan foto bersama</button>}
  {host&&<><button disabled={!img} onClick={()=>confirm('Bagikan foto asli yang sudah diperkecil ke seluruh peserta sesi ini?')&&upload()}>Bagikan foto ke sesi</button>{shared&&<button onClick={()=>send('photo',null)}>Tarik foto bersama</button>}</>}
  <select value={theme} onChange={e=>T(+e.target.value)}>{names.map((v,i)=><option value={i} key={v}>{v}</option>)}</select>
- <label>Caption<input value={caption} maxLength={90} onChange={e=>C(e.target.value)}/></label>
- {[[zoom,Z,'Zoom'],[x,X,'Geser horizontal'],[y,Y,'Geser vertikal']].map(([v,f,t],i)=><label key={t}>{t}<input type="range" min={i?0:1} max={i?1:3} step=".01" value={v} onChange={e=>f(+e.target.value)}/></label>)}
- <button disabled={!img} onClick={()=>preview(canvas.current)}>Simpan Story PNG</button>{msg}</div></div>
+ <label>Pesan di foto (opsional)<textarea value={caption} rows={3} maxLength={140} placeholder="Tulis kenanganmu bareng U21…" onChange={e=>C(e.target.value)}/><small>{caption.length}/140</small></label>
+  <button disabled={!img} onClick={()=>preview(canvas.current)}>Simpan Story PNG</button>{msg}</div></div>
 }
 function Illustration({n}){
  const city=n===22,bridge=n===24,book=n===14||n===26
