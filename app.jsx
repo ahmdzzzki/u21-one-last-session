@@ -21,7 +21,7 @@ function poster(name,copy,tag='MY 2027 COMMITMENT'){
  label('One Last Session.',80,1815,68);label('✹',825,1840,158,'#ffeb72')
  const d=document.createElement('dialog');d.innerHTML='<img alt="Story U21"><p>Di HP, tekan lama gambar untuk menyimpan.</p><a download="U21.png">Unduh PNG</a><button>Tutup</button>';document.body.append(d)
  let url=c.toDataURL('image/png');d.querySelector('img').src=d.querySelector('a').href=url;d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()
- c.toBlob(blob=>{if(!blob||!navigator.canShare)return;let files=[new File([blob],'U21.png',{type:'image/png'})];if(navigator.canShare({files})){let btn=document.createElement('button');btn.textContent='Bagikan';btn.onclick=()=>navigator.share({files}).catch(()=>{});d.prepend(btn)}})
+ c.toBlob(blob=>{if(!blob||!d.open)return;const fileUrl=URL.createObjectURL(blob);const link=d.querySelector('a');link.href=fileUrl;const view=document.createElement('a');view.href=fileUrl;view.target='_blank';view.rel='noopener';view.textContent='Buka gambar';d.append(view);d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(fileUrl),60000));if(!navigator.canShare)return;let files=[new File([blob],'U21.png',{type:'image/png'})];if(navigator.canShare({files})){let btn=document.createElement('button');btn.textContent='Bagikan';btn.onclick=()=>navigator.share({files}).catch(()=>{});d.prepend(btn)}})
 }
 function Note({w,approve,i}){
  const [big,B]=useState(false)
