@@ -91,25 +91,54 @@ function Letter({text,r}){
  <button onClick={()=>navigator.clipboard.writeText(text).then(()=>alert('Surat disalin'),()=>alert('Salin teks belum tersedia di browser ini'))}>Salin teks</button></details>
 }
 function Memory({r}){
- const [photos,set]=useState([]),[i,go]=useState(0),[pause,stop]=useState(false),[visible,see]=useState(false),[retry,again]=useState(0),el=useRef(null)
+ const [photos,set]=useState([]),[retry,again]=useState(0),el=useRef(null),zoom=useRef(null)
  useEffect(()=>{let active=true
- const watcher=new IntersectionObserver(([entry])=>see(entry.isIntersecting),{threshold:.25});watcher.observe(el.current)
  asset(r,'memory',33).then(v=>{if(active)set(v.photos?.length?v.photos:null)}).catch(()=>active&&set(null))
- return()=>{active=false;watcher.disconnect()}},[r.token,retry])
- const count=photos?.length||0,photo=photos?.[i],running=visible&&!pause
- return <figure ref={el} style={{margin:'30px auto',maxWidth:760,background:'#fff8e6',color:'#253b64',padding:'16px',borderRadius:18,textAlign:'left'}}>
- <style>{'@keyframes u21time{from{transform:scaleX(0)}to{transform:scaleX(1)}} @keyframes u21fade{from{opacity:.2}to{opacity:1}} .u21buttons button{font:600 14px system-ui;padding:10px 12px;min-width:0;width:auto;margin:0;background:#253b64;color:white;border-radius:22px}'}</style>
- {!count?photos?'Memuat album U21…':<button onClick={()=>again(retry+1)}>Muat ulang album</button>:<>
- <figcaption aria-live="polite" style={{display:'flex',justifyContent:'space-between',alignItems:'center',font:'italic 25px Georgia',marginBottom:12}}>{photo?photo.month+' 2026':'Sampai jumpa, U21!'}<small style={{font:'bold 14px system-ui'}}>{photo?(i+1)+' / '+count:'U21'}</small></figcaption>
- <div style={{display:'flex',gap:5,marginBottom:14}}>{photos.map((v,j)=><div key={j} style={{background:'#dfd8cd',height:6,borderRadius:4,flex:1,overflow:'hidden'}}>{j<=i&&<div key={i} onAnimationEnd={()=>go(old=>old===j?old+1:old)} style={{height:'100%',background:'#cd503b',transformOrigin:'left',animation:j===i?'u21time 3s linear forwards':'none',animationPlayState:running?'running':'paused'}}/>}</div>)}</div>
- <div style={{height:'clamp(210px,48vw,420px)',background:'#25253a',borderRadius:10,overflow:'hidden',display:'grid',placeItems:'center'}}>
- {photo?<img key={i} alt={'Mentoring U21 bulan '+photo.month} src={photo.pic} style={{width:'100%',height:'100%',minHeight:0,objectFit:'contain',animation:'u21fade .45s'}}/>:<div style={{padding:24,color:'#fff8e6',font:'italic 28px/1.4 Georgia'}}>makasih udah jadi bagian dari U21.<br/>semangat masuk semester 4 yaa!</div>}
+ return()=>{active=false}},[r.token,retry])
+ useEffect(()=>{
+ if(!photos?.length||!window.IntersectionObserver||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const watcher=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
+ if(!isIntersecting)return
+ watcher.unobserve(target)
+ target.animate?.([{opacity:.6,transform:'perspective(900px) translateY(30px) rotateX(9deg) scale(.96)'},{opacity:1,transform:'perspective(900px) translateY(0) rotateX(0) scale(1)'}],{duration:580,easing:'cubic-bezier(.16,1,.3,1)'})
+ }),{threshold:.06})
+ el.current.querySelectorAll('figure').forEach(item=>watcher.observe(item))
+ return()=>watcher.disconnect()
+ },[photos])
+ function openPhoto(v){
+ const d=zoom.current,img=d.querySelector('img')
+ img.src=v.pic;img.alt='Mentoring U21 bulan '+v.month;d.showModal()
+ }
+ return <div className="u21album" ref={el}>
+ <style>{`
+ .u21album{width:100%;max-width:960px;margin:36px auto;text-align:left;container-type:inline-size}
+ .u21album .prints{display:grid;grid-template-columns:minmax(0,1fr);gap:30px 22px;align-items:center;padding:28px 9px}
+ @container (min-width:650px){.u21album .prints{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ .u21album figure{margin:0;min-width:0}
+ .u21album .print{display:block;position:relative;width:100%;margin:0;padding:12px 12px 15px;border:0;border-radius:4px;background:#fffbef;color:#243653;box-shadow:0 9px 24px #31284222,0 1px 3px #34233a21;transform:rotate(-1deg);transition:transform .32s,box-shadow .32s;cursor:zoom-in}
+ .u21album figure:nth-child(even) .print{transform:rotate(1deg)}
+ .u21album .print:before{content:'';position:absolute;top:-8px;left:36%;width:28%;height:22px;background:#ffcf77cc;transform:rotate(4deg)}
+ .u21album figure:nth-child(3n+2) .print:before{background:#acdbcfe0;transform:rotate(-5deg)}
+ .u21album figure:nth-child(3n) .print:before{background:#ffb7a5dd}
+ .u21album .print img{display:block;width:100%;height:auto;max-height:55svh;object-fit:contain;background:#f4efdf}
+ .u21album .print span{display:flex;align-items:center;justify-content:space-between;margin:14px 4px 0;font:italic 25px Georgia,serif}
+ .u21album .print small{font:600 13px system-ui;color:#934328}
+ .u21album dialog{width:min(96vw,1020px);padding:8px}.u21album dialog img{width:100%;object-fit:contain;height:auto;max-width:100%;max-height:75svh}
+ @media(hover:hover){.u21album figure .print:hover{transform:translateY(-5px) rotate(0) scale(1.015);box-shadow:0 15px 30px #31284233}}
+ @media(prefers-reduced-motion:reduce){.u21album figure .print{transform:none!important;transition:none}}
+ `}</style>
+ <div style={{font:'italic 36px Georgia,serif'}}>U21 Memories</div>
+ {!photos?<button onClick={()=>again(retry+1)}>Muat ulang album</button>:!photos.length?<p>Memuat album U21…</p>:<>
+ <div style={{marginTop:8,font:'500 15px system-ui'}}>{photos.length} foto · 2026 · Ketuk foto untuk memperbesar</div>
+ <div className="prints">{photos.map((v,j)=><figure key={v.month}>
+ <button className="print" onClick={()=>openPhoto(v)} aria-label={'Perbesar foto '+v.month}>
+ <img alt={'Mentoring U21 bulan '+v.month} src={v.pic}/>
+ <span>{v.month}<small>{String(j+1).padStart(2,'0')} / {photos.length}</small></span>
+ </button></figure>)}</div>
+ <div style={{textAlign:'center',font:'italic 23px/1.45 Georgia,serif'}}>makasih udah jadi bagian dari U21.<br/>semangat masuk semester 4 yaa!</div>
+ <dialog ref={zoom} aria-label="Foto mentoring" onClick={()=>zoom.current.close()}><img alt="Foto mentoring"/><button>Tutup</button></dialog>
+ </>}
  </div>
- <div className="u21buttons" style={{display:'flex',gap:6,justifyContent:'space-between',marginTop:14,flexWrap:'wrap'}}>
- <button aria-label="Foto sebelumnya" onClick={()=>go(i?i-1:count-1)}>←</button>
- <button onClick={()=>{if(!photo){go(0);stop(false)}else stop(!pause)}}>{!photo?'Putar ulang':pause?'Lanjutkan':'Jeda • otomatis 3 dtk'}</button>
- <button aria-label="Foto berikutnya" onClick={()=>go((i+1)%count)}>→</button></div></>}
- </figure>
 }
 function preview(c,label='Story U21'){
  const d=document.createElement('dialog');d.innerHTML='<img alt="Story U21"><p>Di HP, tekan lama gambar untuk menyimpan.</p><a download="U21.png">Unduh PNG</a><button>Tutup</button>';document.body.append(d)
