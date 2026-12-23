@@ -155,17 +155,6 @@ const lessons={
 22:[['Amanah','Tanggung jawab tetap ada saat tidak ada yang mengawasi.'],['Akuntabilitas','Evaluasi harta pejabat memberi contoh pentingnya transparansi.'],['Muhasabah','Sebelum menagih tim, cek kembali janji yang kamu buat sendiri.']],
 23:[['Pemicu','Setiap selesai rapat'],['Rutinitas','Catat siapa mengerjakan apa dan kapan selesai.'],['Evaluasi','Jumat sore, cocokkan janji dengan hasil nyata.']],
 26:[['01 / Peta diri','Target semester 4 • memimpin satu proker tanpa telat tugas kuliah. Kekuatan • rapi menyusun jadwal. Sumber daya • partner divisi dan kalender.'],['02 / Area perbaikan','Sering ambil alih pekerjaan karena takut hasilnya beda. Akibatnya waktu belajar berkurang dan tim kehilangan kesempatan latihan.'],['03 / Stop · Start · Continue','Stop revisi diam-diam. Start sepakati contoh hasil dan cek progres tiga hari sebelumnya. Continue evaluasi mingguan.']]}
-function Music({n}){
- const [on,set]=useState(false),ctx=useRef()
- const mood=n>=27&&n!==29?2:[10,18,21,25].includes(n)?1:0
- useEffect(()=>{if(!on)return
- let c=ctx.current,j=0,seq=[[60,64,67,71,69,67,64,62],[60,67,72,76,74,69,64,67],[62,65,69,72,70,69,65,60]][mood]
- function tick(){let t=c.currentTime
- for(let key of [seq[j%8],j%4===0?seq[j%8]-12:null]){if(!key)continue
- let o=c.createOscillator(),g=c.createGain();o.frequency.value=440*2**((key-69)/12);o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.033,t+.065);g.gain.exponentialRampToValueAtTime(.0001,t+1.8);o.start();o.stop(t+2)}j++}
- tick();let timer=setInterval(tick,[580,310,775][mood]);return()=>clearInterval(timer)},[on,mood])
- return <button onClick={()=>{ctx.current??=new AudioContext();on?ctx.current.suspend():ctx.current.resume();set(!on)}}>♫ {on?'Jeda':'Musik'}</button>
-}
 function Race({s,send,p,host,time}){
  const a=s.race;if(!a)return null
  let left=Math.ceil((a.start+20000-time)/1000),rank=[...s.leaders].sort((a,b)=>b.round-a.round),finished=a.correct!=null
@@ -293,7 +282,7 @@ function Page(){
  function change(key,v){let d={...draft,[key]:v};D(d);localStorage.setItem(r.key+'notes',JSON.stringify(d))}
  let fields=['reflect','future'].includes(k),labels=k==='plan'?[]:s.opts||[],val=i=>draft[n+'-'+i]??(k==='plan'&&i===0?draft['24-1']:'')??'',remain=Math.max(0,Math.ceil((s.end-clock)/1000))
  let csv=()=>save('U21.csv','Nama,Join UTC,Aktivitas,Voucher,Status\n'+s.stats.map(row=>{let prize=s.prizes.find(t=>names[t.i]===row[0]);return [...row,prize?.code,prize?prize.paid?'Dibayar':'Menunggu':''].join(',')}).join('\n'))
- return <div className={['bye','letter'].includes(k)?'night':''}><header><div className="brand">U21 | BSI Scholarship Unggulan</div><Music n={n}/><span>{demo?'LATIHAN • ':''}23 DES 2026</span><button aria-label="Suara" onClick={()=>{r.audio=sound?null:new AudioContext();A(!sound);ping()}}>{sound?<Volume2/>:<VolumeX/>}</button></header>
+ return <div className={['bye','letter'].includes(k)?'night':''}><header><div className="brand">U21 | BSI Scholarship Unggulan</div><span>{demo?'LATIHAN • ':''}23 DES 2026</span><button aria-label="Efek suara" aria-pressed={sound} onClick={()=>{r.audio=sound?null:new AudioContext();A(!sound);ping()}}>{sound?<Volume2/>:<VolumeX/>}</button></header>
  {s.leaders&&<details className="ranking"><summary>Leaderboard • {s.leaders[0]?.points||0} poin tertinggi</summary>{s.leaders.map((l,i)=><div key={l.i}>{i+1}. {names[l.i]} • {l.points} poin {l.won?' • voucher':''}</div>)}</details>}
  {err&&<div className="error">{err}</div>}
  {n==null?<main className="landing" style={{display:"block",maxWidth:820}}><section><small>MENTORING  /  13</small><h1>One Last<br/><em>Session.</em></h1><p>Lead yourself before leading others.</p>
