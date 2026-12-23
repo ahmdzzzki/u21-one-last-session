@@ -325,7 +325,7 @@ function Race({s,send,p,host,time}){
  {finished&&<article><small>ROUND SCORES</small>{rank.filter(l=>l.round).map(l=><div key={l.i}>{s.roster[l.i]} • {l.round} {l.won?' • already won':''}</div>)}</article>}
  {s.winner&&<h2 style={{overflowWrap:"anywhere",background:"#fff2c4",color:"#392357",padding:22,borderRadius:18}}>{s.roster[s.winner]} · Congratulations!</h2>}</div>
 }
-const faces='Bil|Fat|Aul|Lukman|Yusuf|Ris|Faris|Wahyu|Liv|Mal|Shel|Syak|Zaki'.split('|')
+const faces='Billy|Fathia|Aul|Lukman|Yusuf|Marissa|Faris|Wahyu|Olivia|Amalia|Shelfea|Syakira|Zaki'.split('|')
 const seats=[[0,1,2,3],[4,5,12,6,7],[8,9,10,11]]
 async function decodeFace(src){const im=new Image();im.src=src;await im.decode();return im}
 async function printBooth(board,caption,demo){
