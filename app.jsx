@@ -23,7 +23,7 @@ import {Volume2,VolumeX,ArrowRight,ArrowLeft,Download} from 'lucide-react'
 function save(name,data){
  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
-function poster(name,copy,tag,votes){
+function poster(name,copy,tag,votes,inline=false){
  const c=document.createElement('canvas'),g=c.getContext('2d'),ink='#173c42',gold='#ebac43',ivory='#fff9eb'
  c.width=1080;c.height=1920
  function box(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
@@ -80,7 +80,7 @@ function poster(name,copy,tag,votes){
  text(['Your vision brings people together.','You make time for what matters.','Everyone knows who to call.','Quiet work. Remarkable results.','You light up the room.','You make it easier to grow.','You make every scene memorable.'][i],540,1430,'italic 43px Georgia',bg,805)
  text(votes+' VOTE'+(votes===1?'':'S'),540,1580,'bold 38px monospace',bg)
  text('BSI Scholarship Unggulan   ·   23 December 2026',540,1710,'28px Arial',bg)
- return preview(c,copy)
+ return inline?c:preview(c,copy)
  }
  const future=tag.toLowerCase().includes('future')
  const lines=wrap(copy,835,'42px Georgia,serif')
@@ -386,11 +386,22 @@ function Illustration({n}){
  </svg>
 }
 
+function AwardPreview({name,title,count,canSave}){
+ const card=React.useMemo(()=>{
+ const canvas=poster(name,title,'U21 WRAPPED',count,true)
+ return {canvas,src:canvas.toDataURL('image/png')}
+ },[name,title,count])
+ return <div style={{textAlign:'center',margin:'10px auto 22px'}}>
+ <img alt={'Congratulations, '+name+' · '+title} src={card.src} style={{width:'min(100%,300px)',maxHeight:'54svh',objectFit:'contain',display:'block',margin:'0 auto 14px',filter:'drop-shadow(0 6px 6px #20153124)'}}/>
+ <button onClick={()=>preview(card.canvas,title)}>{canSave?'Save award PNG':'View award'}</button>
+ </div>
+}
 function VoteResults({s}){
  const ordered=[...new Set([...(s.candidates||s.ids),...Object.keys(s.voteCounts)])].sort((a,b)=>(s.voteCounts[b]||0)-(s.voteCounts[a]||0))
  if(s.award?.tied.length>1&&s.now<s.award.at+5000)return <TieReveal s={s}/>
  if(!s.total)return <p>No votes yet.</p>
  return <div style={{background:'#fffaf2',borderRadius:20,padding:'18px',color:'#221b44',marginTop:16,textAlign:'left'}}>
+ {s.winners.map(id=><AwardPreview key={id} name={s.roster[id]} title={s.title} count={s.voteCounts[id]} canSave={s.me===id||!!s.list}/>)}
  <strong>{s.award?.tied.length>1?'Random draw after a tie':'Voting results'} · {s.total} votes</strong>
  {ordered.map(id=>{
  const count=s.voteCounts[id]||0,pct=100*count/s.total,won=s.winners.includes(id)
@@ -399,7 +410,7 @@ function VoteResults({s}){
  <span style={{fontWeight:won?850:550}}>{won?'🏆 ':''}{s.roster[id]}{s.choice===id?' · your pick':''}</span>
  <b style={{whiteSpace:'nowrap'}}>{count} votes · {pct.toLocaleString('id-ID',{maximumFractionDigits:1})}%</b></div>
  <div style={{marginTop:5,borderRadius:6,height:8,background:'#e8e3f4'}}><div style={{height:'100%',width:pct+'%',borderRadius:6,background:won?'#5735d9':'#a797e6'}}/></div>
- {won&&s.me===id&&<button onClick={()=>poster(s.roster[id],s.title,'U21 WRAPPED',count)}>Save award</button>}
+
  </div>})}</div>
 }
 function Page(){
