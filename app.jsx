@@ -501,7 +501,7 @@ function Practice({set}){
  if(left<=0){A([...ans,-1]);return}
  let t=setTimeout(()=>L(left-1),1000);return()=>clearTimeout(t)
  },[left,picked,i])
- return <section className="paper"><small>PRIVATE PRACTICE • NO PRIZES</small><h2>{set[0]}</h2>
+ return <section className="paper"><small>PRIVATE PRACTICE</small><h2>{set[0]}</h2>
  {done?<><p>{ans.filter((v,j)=>set[j+1][4]===v).length} / {ans.length} correct</p><button onClick={()=>{A([]);I(0);L(null)}}>Play again</button></>:left===null?<button onClick={()=>L(20)}>Start round</button>:left>15?<h3>Get ready · {left-15}</h3>:<>
  <small>{i+1} / 3 · {left}s</small><p>{q[0]}</p>{q.slice(1,4).map((a,j)=><button key={j} disabled={picked!==undefined} style={{opacity:1,background:picked===undefined?'#125653':j===q[4]?'#10724d':j===picked?'#ad3038':'#686f70'}} onClick={()=>A([...ans,j])}>{a}</button>)}
  {picked!==undefined&&<><p>{picked===q[4]?'Correct!':(picked<0?'Time’s up. ':'Try again next time. ')+q[q[4]+1]}</p><button onClick={()=>{I(i+1);L(20)}}>Continue →</button></>}</>}
