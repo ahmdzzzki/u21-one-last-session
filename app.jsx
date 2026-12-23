@@ -21,10 +21,61 @@ function poster(name,copy,tag='MY 2027 COMMITMENT'){
  label('One Last Session.',80,1815,68);label('',825,1840,158,'#ffeb72')
  preview(c)
 }
-function preview(c){
+function letterCanvas(message){
+ const c=document.createElement('canvas'),g=c.getContext('2d')
+ c.width=1200
+ const [title,...paras]=message.trim().split(/\n\s*\n/)
+ const signature=paras.at(-1)?.startsWith('—')?paras.pop():''
+ let rows=[],y,size=42
+ do{
+ rows=[];y=340;g.font=size+'px Georgia,serif'
+ for(let para of paras){
+ let line=''
+ function push(){rows.push([line,y]);y+=size*1.42;line=''}
+ for(let word of para.split(/\s+/)){
+ if(line&&g.measureText(line+' '+word).width>978)push()
+ if(line)line+=' '
+ for(const ch of word){if(g.measureText(line+ch).width>978)push();line+=ch}
+ }
+ if(line)push()
+ y+=size*.52
+ }
+ if(y<3780)break
+ size-=2
+ }while(size>16)
+ c.height=Math.max(2134,Math.ceil(y+220))
+ const wash=g.createLinearGradient(0,0,1200,c.height)
+ wash.addColorStop(0,'#efe6d4');wash.addColorStop(1,'#edcfc0')
+ g.fillStyle=wash;g.fillRect(0,0,c.width,c.height)
+ g.fillStyle='#fffbf2';g.fillRect(36,36,1128,c.height-72)
+ g.fillStyle='#97482e';g.font='bold 26px Arial';g.fillText('U21    |    BSI Scholarship Unggulan',110,128)
+ g.textAlign='right';g.font='italic 31px Georgia';g.fillText('23 Desember 2026',1090,128)
+ g.textAlign='left';g.font='italic 81px Georgia';g.fillText(title,110,252,980)
+ g.fillStyle='#302638';g.font=size+'px Georgia,serif'
+ for(const [line,pos] of rows)g.fillText(line,110,pos,980)
+ g.textAlign='right';g.fillStyle='#934328';g.font='italic 56px Georgia';g.fillText(signature,1090,c.height-132,960)
+ return c
+}
+function Letter({text}){
+ const [title,...paras]=text.split(/\n\s*\n/)
+ return <details className="lesson envelope"><summary>Buka surat dari Kak Zaki</summary>
+ <article style={{maxWidth:710,margin:'18px auto',background:'#fffaf0',color:'#32283a',padding:'clamp(22px,5vw,64px)',font:'19px/1.7 Georgia,serif',borderRadius:8}}>
+ <small>U21　 /　 23 DES 2026</small><h2 style={{font:'italic 2em Georgia',color:'#904429'}}>{title}</h2>
+ {paras.map((t,i)=><div key={i} style={{marginTop:18,...t.startsWith('—')?{textAlign:'right',fontStyle:'italic',fontSize:26}:{}}}>{t}</div>)}
+ </article><button onClick={()=>preview(letterCanvas(text),'Surat U21')}>Simpan surat PNG</button>
+ <button onClick={()=>navigator.clipboard.writeText(text).then(()=>alert('Surat disalin'),()=>alert('Pilih teks surat untuk menyalin secara manual'))}>Salin teks</button></details>
+}
+function Memory({r}){
+ const [pic,set]=useState(null)
+ useEffect(()=>{let active=true
+ fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'memory',token:r.token,n:33})}).then(v=>v.json()).then(v=>{if(active&&v.pic)set(v.pic)}).catch(()=>{})
+ return()=>{active=false}},[])
+ return pic?<figure style={{margin:'30px auto',maxWidth:760,background:'#fffaf0',color:'#37243a',padding:'2%',transform:'rotate(-1deg)'}}><img alt="Dokumentasi mentoring U21 bulan Mei" style={{width:'100%'}} src={pic}/><figcaption style={{font:'italic 19px Georgia',padding:10}}>U21　·　31 Mei 2026</figcaption></figure>:null
+}
+function preview(c,label='Story U21'){
  const d=document.createElement('dialog');d.innerHTML='<img alt="Story U21"><p>Di HP, tekan lama gambar untuk menyimpan.</p><a download="U21.png">Unduh PNG</a><button>Tutup</button>';document.body.append(d)
- let url=c.toDataURL('image/png');d.querySelector('img').src=d.querySelector('a').href=url;d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()
- c.toBlob(blob=>{if(!blob||!d.open)return;const fileUrl=URL.createObjectURL(blob);const link=d.querySelector('a');link.href=fileUrl;const view=document.createElement('a');view.href=fileUrl;view.target='_blank';view.rel='noopener';view.textContent='Buka gambar';d.append(view);d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(fileUrl),60000));if(!navigator.canShare)return;let files=[new File([blob],'U21.png',{type:'image/png'})];if(navigator.canShare({files})){let btn=document.createElement('button');btn.textContent='Bagikan';btn.onclick=()=>navigator.share({files}).catch(()=>{});d.prepend(btn)}})
+ d.querySelector('img').alt=label;d.querySelector('a').download=label+'.png';let url=c.toDataURL('image/png');d.querySelector('img').src=d.querySelector('a').href=url;d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()
+ c.toBlob(blob=>{if(!blob||!d.open)return;const fileUrl=URL.createObjectURL(blob);const link=d.querySelector('a');link.href=fileUrl;const view=document.createElement('a');view.href=fileUrl;view.target='_blank';view.rel='noopener';view.textContent='Buka gambar';d.append(view);d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(fileUrl),60000));if(!navigator.canShare)return;let files=[new File([blob],label+'.png',{type:'image/png'})];if(navigator.canShare({files})){let btn=document.createElement('button');btn.textContent='Bagikan';btn.onclick=()=>navigator.share({files}).catch(()=>{});d.prepend(btn)}})
 }
 function Note({w,approve,i}){
  const [big,B]=useState(false)
@@ -162,7 +213,7 @@ function Page(){
  if(t.open){r.n=undefined;S(t);E("")}if(t.token){D({});localStorage.removeItem(r.key+'notes');localStorage.setItem(r.key,t.token);r.token=t.token}
  if(act){E('');r.busy=false;return send()}
  if(t.n!==r.n||t.winner!==r.win||t.shown!==r.shown){ping();E('');if(t.n!==r.n){document.querySelector("dialog")?.close();window.scrollTo(0,0)}}
- if(t.now)r.offset=t.now-Date.now();r.n=t.n;r.win=t.winner;r.shown=t.shown;S(t);if(r.off){r.off=false;E('')}
+ if(!t.letter&&r.hadLetter)document.querySelector("dialog")?.close();r.hadLetter=!!t.letter;if(t.now)r.offset=t.now-Date.now();r.n=t.n;r.win=t.winner;r.shown=t.shown;S(t);if(r.off){r.off=false;E('')}
  }catch{r.off=true;E('Koneksi terputus. Mencoba lagi…')}finally{if(act)r.writing=false;if(seq===r.seq)r.busy=false}
  }
  useEffect(()=>{let q=new URLSearchParams(location.hash.slice(1)),m=location.pathname.startsWith('/host')?'host':location.pathname.startsWith('/stage')?'stage':'join'
@@ -177,12 +228,12 @@ function Page(){
  return <div className={['bye','letter'].includes(k)?'night':''}><header><div className="brand">U21 | BSI Scholarship Unggulan</div><Music n={n}/><span>{demo?'LATIHAN • ':''}23 DES 2026</span><button aria-label="Suara" onClick={()=>{r.audio=sound?null:new AudioContext();A(!sound);ping()}}>{sound?<Volume2/>:<VolumeX/>}</button></header>
  {s.leaders&&<details className="ranking"><summary>Leaderboard • {s.leaders[0]?.points||0} poin tertinggi</summary>{s.leaders.map((l,i)=><div key={l.i}>{i+1}. {names[l.i]} • {l.points} poin {l.won?' • voucher':''}</div>)}</details>}
  {err&&<div className="error">{err}</div>}
- {n==null?<main className="landing"><section><small>MENTORING  /  13</small><h1>One Last<br/><em>Session.</em></h1><p>Lead yourself before leading others.</p>
+ {n==null?<main className="landing" style={{display:"block",maxWidth:820}}><section><small>MENTORING  /  13</small><h1>One Last<br/><em>Session.</em></h1><p>Lead yourself before leading others.</p>
  {host?form(v=>{sessionStorage.setItem('mentor',v.key);r.host=v.key;send()},<><input type="password" name="key" required placeholder="Password mentor"/><button>Buka dashboard →</button></>):s.open?form(v=>send('join',v.name),<><select name="name" required defaultValue=""><option disabled value="">Pilih nama kamu</option>{s.open.map(a=><option key={a}>{a}</option>)}</select><button>Gabung sesi <ArrowRight/></button><p>{s.count} sudah bergabung</p></>):<p>{err?'Minta link sesi ke Kak Zaki.':'Menghubungkan…'}</p>}
- </section><div className="art">{Array.from({length:14},(_,i)=><i key={i} style={{transform:'rotate('+i*12+'deg)'}}/>)}<b></b></div></main>:<main className={host?'host':''}>
+ </section></main>:<main className={host?'host':''}>
  <section key={n} className={"scene hue"+n%5}>
  <small>{demo?'SIMULASI  /  ':''}{k==='vote'?'U21 WRAPPED  /  '+(n-2)+' OF 7':p?names[s.me]:'U21   /   '+ids.length+' HADIR'} {remain>0?' • '+Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0'):''}</small>
- <progress max="34" value={n+1}/>{[0,13,14,22,23,24,26].includes(n)&&<Illustration n={n}/>}<h1>{s.title.replaceAll("-"," ")}</h1><p>{s.desc}</p>
+ <progress max="34" value={n+1}/>{[13,22,24].includes(n)&&<Illustration n={n}/>}<h1>{s.title.replaceAll("-"," ")}</h1><p>{s.desc}</p>
  {lessons[n]?.map(([t,v])=><details key={t} className="lesson" open={k==='plan'}><summary>{t}</summary>{v}</details>)}
  {k==='plan'&&<a target="_blank" rel="noreferrer" href="https://docs.google.com/presentation/d/1tefl2I-nIEZESnSUEKXxF87kiG4bXRUdX_FA0pntji4/edit?usp=sharing">Worksheet resmi ↗</a>}
  {p&&['👏','❤️','🔥'].map(x=><button key={x} onClick={()=>send('react',x)}>{x}</button>)}
@@ -198,7 +249,8 @@ function Page(){
  {k==='wall'&&<>{p&&!s.done&&form(v=>send('answer',v),<><textarea name="msg" required maxLength={450}/><label><input type="checkbox" name="anon"/> Tampilkan anonim</label><button>Kirim</button></>)}<div className="board">{s.wall.map((w,i)=><Note key={i} i={i} w={w} approve={host?()=>send('approve',w.id):null}/>)}</div>{host&&<button onClick={()=>poster('U21',s.wall.filter(w=>w.ok),'ONE LAST MESSAGE • CUPLIKAN')}>Wall PNG</button>}</>}
  {k==='gift'&&<Race s={s} send={send} p={p} host={host} time={clock+(r.offset||0)}/>}
  {n===32&&(p||host)&&<Studio s={s} r={r} host={host} send={send}/>}
- {p&&(n===30||n===33)&&(s.letter?<details className="lesson envelope"><summary>Buka surat dari Kak Zaki</summary><article>{s.letter}</article><button onClick={()=>poster(names[s.me],s.letter,'FROM ZAKI')}>Story PNG</button></details>:<p>Menunggu verifikasi perangkat oleh Kak Zaki.</p>)}
+ {p&&!demo&&n===33&&s.letter&&<Memory r={r}/>}
+ {p&&(n===30||n===33)&&(s.letter?<Letter text={s.letter}/>:<p>Menunggu verifikasi perangkat oleh Kak Zaki.</p>)}
  {p&&(n===31||n===33)&&<><textarea maxLength={150} placeholder="Komitmenku" value={draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150)} onChange={e=>change('promise',e.target.value)}/><button onClick={()=>poster(names[s.me],draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150))}>Unduh kartu PNG</button></>}
  {(labels.length||['vote','wall'].includes(k))?<p>{s.done?'✓ Tercatat · ':''}{s.total}/{ids.length} respons</p>:null}
  {p&&s.prizes.map(v=><details key={v.code} className="reward"><summary>{+v.k===n?"🎁 Ketuk untuk buka hadiahmu":"Hadiah saya"}</summary><article className="prize" key={v.code}>{demo?'SIMULASI • ':''}{names[v.i]} · 23 Des 2026<h2>GoPay Rp20.000</h2>{v.code}<p>{v.paid?'Sudah dibayar':'Screenshot dan kirim ke Kak Zaki via WhatsApp.'}</p></article></details>)}
