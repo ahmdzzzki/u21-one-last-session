@@ -87,12 +87,42 @@ function poster(name,copy,tag,votes,inline=false){
  const [heading,...body]=part.split('\n')
  return {heading,lines:wrap(body.join('\n').trim(),832,'italic 50px Georgia,serif')}
  })
+ if(future){
+ const groups=sections.filter(p=>p.lines.some(l=>l.trim()))
+ if(!groups.length)return alert('Write a note first.')
+ const lineHeight=60
+ c.height=377+groups.reduce((h,p)=>h+88+p.lines.length*lineHeight,0)
+ box(0,0,1080,c.height,'#00625d')
+ box(14,14,1052,c.height-28,ivory)
+ g.textAlign='left';g.fillStyle='#00625d';g.font='bold 24px Arial'
+ g.fillText('U21   |   BSI Scholarship Unggulan',76,81)
+ g.textAlign='right';g.font='24px Georgia';g.fillText('23 December 2026',1004,81)
+ g.textAlign='left';g.font='bold 96px Georgia,serif';g.fillStyle=ink;g.fillText('Dear',72,195,290)
+ const afterDear=72+Math.min(290,g.measureText('Dear').width)+25
+ g.font='italic 106px Georgia,serif';g.fillStyle='#00766b';g.fillText('future me,',afterDear,195,995-afterDear)
+ box(76,231,928,2,'#ddccad')
+ let pos=267
+ for(const section of groups){
+ const i=sections.indexOf(section)
+ g.fillStyle='#00645f';g.beginPath();g.roundRect(76,pos,66,43,12);g.fill()
+ text(String(i+1).padStart(2,'0'),109,pos+31,'bold 25px Arial',ivory)
+ g.textAlign='left';g.fillStyle='#00645f';g.font='bold 30px Arial'
+ g.fillText(section.heading.toUpperCase(),162,pos+32,842)
+ pos+=102
+ g.font='italic 50px Georgia,serif';g.fillStyle='#282b32'
+ for(const line of section.lines){g.fillText(line,162,pos,842);pos+=lineHeight}
+ pos-=14
+ }
+ box(76,c.height-106,928,2,'#ddccad')
+ g.textAlign='right';g.fillStyle=ink;g.font='italic 46px Georgia,serif';g.fillText(name,1003,c.height-45,888)
+ return preview(c,'Dear future me')
+ }
  const height=sections.reduce((n,p)=>n+105+p.lines.length*65,0)
  c.height=height+575
  box(0,0,1080,c.height,'#c7ddd4');box(32,32,1016,c.height-64,ivory)
  text('U21   |   BSI Scholarship Unggulan',540,113,'bold 27px Arial')
- text(future?'Dear future me,':'Bridging the Gap',540,245,'italic 111px Georgia')
- text(future?'A NOTE FOR ANOTHER DAY':'MY REFLECTION',540,309,'bold 26px monospace','#97612a')
+ text('Bridging the Gap',540,245,'italic 111px Georgia')
+ text('MY REFLECTION',540,309,'bold 26px monospace','#97612a')
  let y=400
  for(const [i,section] of sections.entries()){
  g.textAlign='left';g.fillStyle='#00645f';g.font='bold 29px Arial'
@@ -106,7 +136,7 @@ function poster(name,copy,tag,votes,inline=false){
  }
  text(name,780,c.height-136,'italic 56px Georgia',ink,415)
  text('23 December 2026',290,c.height-140,'28px Arial','#97612a',380)
- preview(c,future?'Dear future me':'Reflection')
+ preview(c,'Reflection')
 }
 function letterCanvas(message,ink){
  const c=document.createElement('canvas'),g=c.getContext('2d')
