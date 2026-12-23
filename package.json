@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"build":"esbuild app.jsx --bundle --minify --outfile=public/app.js"},"dependencies":{"esbuild":"0.28.0","react":"19.2.6","react-dom":"19.2.6","lucide-react":"1.31.0"}}
+{"private":true,"type":"module","scripts":{"build":"esbuild app.jsx --bundle --minify --outfile=public/app.js"},"dependencies":{"esbuild":"0.28.0","react":"19.2.6","react-dom":"19.2.6","lucide-react":"1.31.0","qrcode-terminal":"0.12.0"}}
