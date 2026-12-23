@@ -167,85 +167,127 @@ function Race({s,send,p,host,time}){
  {finished&&<article><small>SKOR RONDE</small>{rank.filter(l=>l.round).map(l=><div key={l.i}>{s.roster[l.i]} • {l.round} {l.won?' • sudah menang':''}</div>)}</article>}
  {s.winner&&<h2 className="prize">{s.roster[s.winner]} • GoPay Rp20.000</h2>}</div>
 }
-function paintStory(canvas,img,theme,caption,name){
- const g=canvas.getContext('2d'),paper=theme===0,night=theme===1
- const ink=['#522234','#fff5dd','#e0ff62'][theme],accent=['#b63545','#eed199','#ff9cdf'][theme]
- function box(x,y,w,h,c,r=0){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
- function type(t,x,y,font,color=ink,width=910,align='center'){
- g.textAlign=align;g.font=font;g.fillStyle=color;g.fillText(t,x,y,width)}
- const bg=g.createLinearGradient(0,0,760,1920)
- ;[['#fff4dd','#ffd8c6'],['#090e26','#384978'],['#4021be','#241699']][theme].forEach((c,i)=>bg.addColorStop(i,c))
- box(0,0,1080,1920,bg)
- if(paper){
- for(let i=0;i<18000;i++)box((i*653.3)%1080,(i*i*13.73)%1920,2,2,'#7535220c')
- }else if(night){
- for(let i=0;i<160;i++)box(i*143.33%1080,i*i*5.29%1920,i%3+1,i%3+1,'#ffefcb99',2)
- }else{
- g.lineWidth=43;for(let i=0;i<5;i++){g.beginPath();g.ellipse(1030,1380,310+i*65,700+i*65,.6,0,7);g.strokeStyle=i%2?'#6e55fc':'#5333db';g.stroke()}
- }
- const left=104,right=976
- type('U21',left,216,'bold 43px Georgia',ink,96,'left')
- type('BSI Scholarship Unggulan',222,214,'28px Arial',ink,388,'left')
- type('23 Des ’26',right,216,'italic 36px Georgia',accent,222,'right')
- if(paper){
- type('Little',left,373,'italic 117px Georgia',ink,250,'left')
- type('Memories',right,455,'bold 136px Georgia',accent,641,'right')
- }else if(night){
- type('One Last',left,361,'104px Georgia',ink,435,'left')
- type('Session.',right,470,'italic 150px Georgia',accent,523,'right')
- }else{
- type('U21',left,372,'900 148px Arial',ink,238,'left')
- type('Wrapped',right,467,'900 142px Arial',accent,615,'right')
- }
- const message=caption.trim().replace(/\s+/g,' ')
- let lines=[],size=paper?56:52
- const family=theme===2?'bold ':'italic '
- for(;message&&size>=22;size-=2){
- g.font=family+size+'px '+(theme===2?'Arial':'Georgia')
- lines=['']
- for(let word of message.split(' ')){
- let next=(lines.at(-1)+' '+word).trim()
- if(g.measureText(next).width<=880){lines[lines.length-1]=next;continue}
+const faces='Billy|Fathia|Aul|Lukman|Yusuf|Marissa|Faris|Wahyu|Olivia|Amal|Shelfea|Syakira|Zaki'.split('|')
+const seats=[[0,1,2,3],[4,5,12,6,7],[8,9,10,11]]
+async function decodeFace(src){const im=new Image();im.src=src;await im.decode();return im}
+async function printBooth(board,caption,demo){
+ const c=document.createElement('canvas');c.width=1080;c.height=1920
+ const g=c.getContext('2d'),ink='#202c54',red='#bb422e'
+ const images=await Promise.all(faces.map((_,i)=>board.slots[i]?decodeFace(board.slots[i]):null))
+ const count=images.filter(Boolean).length
+ function type(txt,x,y,font,color=ink,w=960){g.fillStyle=color;g.font=font;g.textAlign='center';g.fillText(txt,x,y,w)}
+ function box(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+ const grad=g.createLinearGradient(0,0,790,1920)
+ grad.addColorStop(0,'#ffedbd');grad.addColorStop(.55,'#fff8e8');grad.addColorStop(1,'#facbbb')
+ g.fillStyle=grad;g.fillRect(0,0,1080,1920)
+ type('U21   |   BSI Scholarship Unggulan',540,183,'bold 32px Arial')
+ type('One Last',540,342,'italic 155px Georgia,serif')
+ type('Session.',540,487,'bold 170px Georgia,serif',red)
+ seats.forEach((row,j)=>row.forEach((i,k)=>{
+ const w=row.length===4?226:185,a=images[i]
+ g.save();g.translate(540+(k-(row.length-1)/2)*(w+17),700+j*313);g.rotate([-.037,.028,-.02,.042,-.035][k]*(j===1?-1:1))
+ g.shadowColor='#41211428';g.shadowBlur=18;g.shadowOffsetY=10
+ box(-w/2,-128,w,267,4,'#fffef8');g.shadowColor='transparent'
+ if(a)g.drawImage(a,-w/2+9,-119,w-18,208)
+ else{box(-w/2+9,-119,w-18,208,2,['#fbd399','#bdded6','#dfcff6'][i%3]);type((demo&&i!==12?'D'+(i+1):faces[i][0]),0,13,'italic 83px Georgia')}
+ type(i===12?'Zaki':demo?'Demo '+(i+1):faces[i],0,124,'italic 30px Georgia,serif',ink,w-12)
+ g.restore()
+ }))
+ type(count===13?'13 people. 13 stories. One U21.':'One U21.',540,1560,'italic 56px Georgia,serif',red)
+ const msg=caption.trim().replace(/\s+/g,' ')
+ if(msg){
+ let lines=[]
+ for(let size=43;size>=18;size--){
+ g.font='italic '+size+'px Georgia,serif';lines=['']
+ for(let word of msg.split(' ')){
+ let line=(lines.at(-1)+' '+word).trim()
+ if(g.measureText(line).width<=900){lines[lines.length-1]=line;continue}
  if(lines.at(-1))lines.push('')
- for(const ch of word){if(g.measureText(lines.at(-1)+ch).width>880)lines.push('');lines[lines.length-1]+=ch}
+ for(let ch of word){if(g.measureText(lines.at(-1)+ch).width>900)lines.push('');lines[lines.length-1]+=ch}
  }
- if(lines.length*size*1.24<=278)break
+ if(lines.length<=2)break
  }
- const bottom=(message?1510:1540)-lines.length*size*1.24,top=paper?606:570
- const w=paper?824:864,h=bottom-top
- g.save();g.translate(540,(top+bottom)/2);if(paper)g.rotate(-.025)
- g.shadowColor='#14102b44';g.shadowBlur=35;g.shadowOffsetY=22
- const pad=paper?28:night?3:10
- box(-w/2-pad,-h/2-pad,w+2*pad,h+2*pad+(paper?28:0),paper?'#fffef7':ink,theme===2?66:5)
- g.shadowColor='transparent'
- g.save();g.beginPath();g.roundRect(-w/2,-h/2,w,h,theme===2?56:2);g.clip()
- if(img){
- const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height
- function draw(scale){g.drawImage(img,-W*scale/2,-H*scale/2,W*scale,H*scale)}
- g.save();g.filter='blur(32px)';draw(Math.max(w/W,h/H)*1.2);g.restore()
- box(-w/2,-h/2,w,h,'#150d2f44');draw(Math.min(w/W,h/H))
- }else{box(-w/2,-h/2,w,h,night?'#28355a':paper?'#f2cbbc':'#533bd8');type('Pilih foto favoritmu',0,15,'44px Georgia')}
- g.restore()
- if(paper){g.translate(-195,-h/2-22);g.rotate(-.12);box(-107,-30,214,60,'#edb15bbd')}
- g.restore()
- lines.forEach((l,i)=>type(l,left+8,bottom+130+(i+.8)*size*1.24,family+size+'px '+(theme===2?'Arial':'Georgia'),ink,856,'left'))
- g.save();g.translate(right-6,1736);g.rotate(paper?-.042:0);type(name,0,0,theme===2?'bold 37px Arial':'italic 46px Georgia',accent,770,'right');g.restore()
+ lines.forEach((line,j)=>type(line,540,1645+j*51,g.font))
+ }
+ type('23 DESEMBER 2026',540,msg?1772:1680,'bold 30px monospace')
+ return c
 }
-function Studio({s,r,host,send}){
- const canvas=useRef(),[img,set]=useState(null),[caption,C]=useState(''),[theme,T]=useState(0),[msg,M]=useState(''),[shared,H]=useState(null)
- const names=['Little Memories','One Last Session','U21 Wrapped']
- useEffect(()=>{H(null);if(!s.photo)return;let live=true
- fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'getPhoto',n:32,demo:r.demo,token:r.token,host:r.host,stage:r.stage})}).then(res=>res.json()).then(t=>{if(live&&t.pic)H(t.pic)}).catch(()=>M('Coba muat ulang foto bersama.'));return()=>{live=false}},[s.photo])
- async function load(src){try{let pic=new Image();pic.src=src;await pic.decode();set(pic);M('')}catch{M('Foto tidak terbaca. Coba JPG atau PNG.')}finally{if(src.startsWith('blob:'))URL.revokeObjectURL(src)}}
- function upload(){let c=document.createElement('canvas'),k=Math.min(1,1920/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.82);if(data.length>1700000)data=c.toDataURL('image/jpeg',.48);if(data.length>1700000)return M('Pilih foto beresolusi lebih kecil.');send('photo',data)}
- const owner=s.roster[s.me]||'Ahmad Zaki'
- useEffect(()=>{paintStory(canvas.current,img,theme,caption,owner)},[img,theme,caption,owner])
- return <div className="studio"><canvas width="1080" height="1920" ref={canvas}/><div><label>Pilih foto dari galeri • semua rasio<input type="file" accept="image/*" onChange={e=>{let f=e.target.files[0];if(f)load(URL.createObjectURL(f))}}/></label>
- {shared&&<button onClick={()=>load(shared)}>Gunakan foto bersama</button>}
- {host&&<><button disabled={!img} onClick={()=>confirm('Bagikan foto asli yang sudah diperkecil ke seluruh peserta sesi ini?')&&upload()}>Bagikan foto ke sesi</button>{shared&&<button onClick={()=>send('photo',null)}>Tarik foto bersama</button>}</>}
- <select value={theme} onChange={e=>T(+e.target.value)}>{names.map((v,i)=><option value={i} key={v}>{v}</option>)}</select>
- <label>Pesan di foto (opsional)<textarea value={caption} rows={3} maxLength={140} placeholder="Tulis kenanganmu bareng U21…" onChange={e=>C(e.target.value)}/><small>{caption.length}/140</small></label>
-  <button disabled={!img} onClick={()=>preview(canvas.current)}>Simpan Story PNG</button>{msg}</div></div>
+function Studio({s,r,host}){
+ const [board,B]=useState(null),[caption,C]=useState(''),[busy,W]=useState(false),[error,E]=useState(''),[draft,D]=useState(''),[card,P]=useState(null)
+ const rev=useRef(null),alive=useRef(true),mine=host?12:Number(s.me),stage=r.mode==='stage'
+ async function call(act,x){
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n:32,act,x,token:r.token,host:r.host,stage:r.stage,demo:r.demo})})
+ const v=await res.json();if(!res.ok||v.error)throw Error(v.error||'Gagal memuat foto.');return v
+ }
+ async function refresh(){
+ const v=await call('booth',rev.current)
+ if(alive.current&&!v.same&&(rev.current===null||v.v>rev.current)){rev.current=v.v;B(v);E('')}
+ }
+ useEffect(()=>{alive.current=true;let timer
+ async function poll(){try{await refresh()}catch(e){E(e.message)}if(alive.current)timer=setTimeout(poll,2600)}
+ poll();return()=>{alive.current=false;clearTimeout(timer)}},[])
+ useEffect(()=>{let ok=true;P(null)
+ if(board?.locked)printBooth(board,caption,r.demo).then(c=>{if(ok)P({canvas:c,url:c.toDataURL('image/jpeg',.91)})}).catch(()=>E('Gagal membuat Story. Muat ulang halaman.'))
+ return()=>{ok=false}},[board,caption])
+ async function run(fn){if(busy)return;W(true);E('');try{await fn()}catch(e){E(e.message)}finally{W(false)}}
+ async function choose(e){
+ const f=e.target.files?.[0];e.target.value='';if(!f)return
+ run(async()=>{const url=URL.createObjectURL(f)
+ try{const img=await decodeFace(url),c=document.createElement('canvas'),g=c.getContext('2d'),w=img.naturalWidth,h=img.naturalHeight,d=Math.min(w,h*.9)
+ c.width=360;c.height=400;g.drawImage(img,(w-d)/2,(h-d/.9)/2,d,d/.9,0,0,360,400)
+ for(const q of [.86,.7,.5,.32]){let pic=c.toDataURL('image/jpeg',q);if(pic.length<95000){D(pic);return}}
+ throw Error()}catch{throw Error('Pilih foto JPG atau PNG lain.')}finally{URL.revokeObjectURL(url)}})
+ }
+ const total=Object.keys(board?.slots||{}).length
+ function save(x){run(async()=>{await call('selfie',x);D('');await refresh()})}
+ function seal(){if(confirm('Kunci '+total+' dari 13 foto? Slot kosong akan pakai inisial. Setelah dikunci, foto tidak bisa diubah.'))run(async()=>{
+ const c=await printBooth(board,'',r.demo);let pic=c.toDataURL('image/jpeg',.87)
+ if(pic.length>850000)pic=c.toDataURL('image/jpeg',.61)
+ await call('seal',{v:board.v,pic});await refresh()
+ })}
+ return <div className="booth">
+ <style>{`
+ .booth{position:relative;max-width:760px;margin:20px auto;text-align:center}
+ .booth .row13{display:flex;gap:1.4%;justify-content:center;margin:2% auto}
+ .booth .tile13{width:18%;background:#fffaf2;color:#292d51;box-shadow:0 4px 13px #25283922;padding:.7%;border-radius:4px;min-width:0;box-sizing:border-box;font:italic clamp(10px,2.4vw,19px) Georgia;overflow-wrap:anywhere}
+ .booth .tile13:nth-child(even){transform:rotate(2deg)}
+ .booth .tile13>*{width:100%;display:grid;place-items:center;aspect-ratio:9/10;object-fit:cover;margin-bottom:5px;background:#d1e8df;font:600 20px system-ui}
+ .booth .tile13 img{animation:pop13 .48s ease-out}
+ .booth .pick13{display:inline-block;margin:6px;background:#34305b;color:white;border-radius:24px;padding:12px 18px;cursor:pointer}
+ .booth .pick13 input{position:absolute;opacity:0;width:1px;height:1px}
+ .booth .pick13:focus-within{outline:3px solid orange}
+ .booth .rain13{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+ .booth .rain13 i{position:absolute;top:-16px;width:8px;height:14px;animation:fall13 2.5s ease-in forwards}
+ @keyframes fall13{to{top:104%;transform:rotate(680deg)}}
+ @keyframes pop13{from{transform:scale(.68) rotate(-9deg);opacity:.25}}
+ @media(prefers-reduced-motion:reduce){.booth .rain13,.booth .rain13 i{display:none}.booth .tile13 img{animation:none}}
+ `}</style>
+ {error&&<p role="alert">{error}</p>}
+ {!board?!error&&'Membuka photobooth…':<>
+ <strong aria-live="polite">{total}/13 foto {board.locked?'· Terkunci':total===13?'· Lengkap!':'· Menunggu selfie'}</strong>
+ {total===13&&<><p>13 people. 13 stories. One U21.</p><div aria-hidden="true" className="rain13">{Array.from({length:35},(_,i)=><i key={i} style={{left:(i*37%100)+'%',animationDelay:(i%8)*.11+'s',background:['#fb8953','#5d49ea','#f7cc49','#2bb7a3'][i%4]}}/>)}</div></>}
+ {!board.locked?<>
+ {seats.map((row,j)=><div key={j} className="row13">{row.map(i=>{
+ let name=i===12?'Zaki':r.demo?'Demo '+(i+1):faces[i]
+ return <div className="tile13" key={i} style={{outline:i===mine?'2px solid #fb8953':''}}>{board.slots[i]?<img key={board.slots[i].slice(-48)} src={board.slots[i]} alt={name}/>:<span>{name[0]}</span>}{name}</div>
+ })}</div>)}
+ {!stage&&<>
+ <p>Foto kamu akan terlihat di sesi dan bisa dibagikan peserta ke Story. Kalau nggak mau ikut, boleh kosongkan slotmu.</p>
+ {draft&&<div><img alt="Pratinjau selfie" style={{width:144,borderRadius:10}} src={draft}/><br/><button disabled={busy} onClick={()=>save(draft)}>Kirim selfie</button><button disabled={busy} onClick={()=>D('')}>Batal</button></div>}
+ <label className="pick13">Ambil selfie<input type="file" accept="image/*" disabled={busy} capture="user" onChange={choose}/></label>
+ <label className="pick13">Pilih dari galeri<input disabled={busy} type="file" accept="image/*" onChange={choose}/></label>
+ {board.slots[mine]&&<button disabled={busy} onClick={()=>save(null)}>Tarik fotoku</button>}
+ <p>{busy?'Memproses…':draft?'Cek foto lalu tekan Kirim selfie.':board.slots[mine]?'Foto terkirim. Bisa diganti sebelum dikunci.':'Posisikan wajah di tengah foto.'}</p>
+ {host&&<button disabled={busy||!total||!!draft} onClick={seal}>Lock the Memories · {total}/13</button>}
+ </>}
+ </>:<>
+ {card&&<img src={card.url} style={{display:'block',width:'100%',maxWidth:360,margin:'18px auto',borderRadius:12}} alt="One Last Session"/>}
+ {!stage&&<><input style={{display:'block',width:'100%',maxWidth:380,margin:'12px auto',fontSize:16,padding:10,boxSizing:'border-box'}} aria-label="Caption pribadi opsional" maxLength={80} placeholder="Caption pribadi (opsional)" value={caption} onChange={e=>C(e.target.value)}/>
+ <button disabled={!card} onClick={()=>preview(card.canvas,'U21 Photobooth')}>Simpan Story PNG</button></>}
+ {host&&r.demo&&<button disabled={busy} onClick={()=>confirm('Kosongkan hanya foto latihan?')&&run(async()=>{await call('clearPractice');C('');D('');await refresh()})}>Ulangi photobooth latihan</button>}
+ </>}
+ </>}
+ </div>
 }
 function Illustration({n}){
  const city=n===22,bridge=n===24,book=n===14||n===26
@@ -305,7 +347,7 @@ function Page(){
  {fields&&p&&<><button onClick={()=>poster(names[s.me],labels.map((l,i)=>l+'\n'+val(i)).join('\n\n'),s.title)}>Story PNG</button>{!s.done&&<button disabled={!labels.every((_,i)=>val(i).trim())} onClick={()=>send('answer',true)}>Selesai</button>}</>}
  {k==='wall'&&<>{p&&!s.done&&form(v=>send('answer',v),<><textarea name="msg" required maxLength={450}/><label><input type="checkbox" name="anon"/> Tampilkan anonim</label><button>Kirim</button></>)}<div className="board">{s.wall.map((w,i)=><Note key={i} i={i} w={w} approve={host?()=>send('approve',w.id):null}/>)}</div>{host&&<button onClick={()=>poster('U21',s.wall.filter(w=>w.ok),'ONE LAST MESSAGE • CUPLIKAN')}>Wall PNG</button>}</>}
  {k==='gift'&&<Race s={s} send={send} p={p} host={host} time={clock+(r.offset||0)}/>}
- {n===32&&(p||host)&&<Studio s={s} r={r} host={host} send={send}/>}
+ {n===32&&(p||host||mode==="stage")&&<Studio s={s} r={r} host={host} send={send}/>}
  {p&&!demo&&n===33&&s.letter&&<Memory r={r}/>}
  {p&&(n===30||n===33)&&(s.letter?<Letter text={s.letter} r={r}/>:<p>Menunggu verifikasi perangkat oleh Kak Zaki.</p>)}
  {p&&(n===31||n===33)&&<><textarea maxLength={150} placeholder="Komitmenku" value={draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150)} onChange={e=>change('promise',e.target.value)}/><button onClick={()=>poster(names[s.me],draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150))}>Unduh kartu PNG</button></>}
@@ -316,7 +358,7 @@ function Page(){
  <div className="nav"><button disabled={!n} onClick={()=>send('go',n-1)}><ArrowLeft/></button><button disabled={n===33} onClick={()=>{if(k!=="gift"||s.winner||confirm("Lewati tantangan tanpa mengumumkan hadiah?"))send("go",n+1)}}>Lanjut <ArrowRight/></button></div>
  <p>{s.note}</p>{[1,3,5,0].map(i=><button key={i} onClick={()=>send('timer',i)}>{i?i+'m':'Stop'}</button>)}
  <hr/><button onClick={()=>navigator.clipboard.writeText(link()).then(()=>alert('Link peserta disalin'),()=>prompt('Salin link',link()))}>Salin link peserta</button><a target="_blank" href={link(true)}>Buka Stage ↗</a>
- <details><summary>Peserta & laporan ({ids.length})</summary>{ids.map(i=><p key={i}>{names[i]} · {s.stats[ids.indexOf(i)][2]} respons <button onClick={()=>send("verify",i)}>{s.verified.includes(i)?"✓ Batalkan verifikasi":"Verifikasi surat"}</button><button onClick={()=>confirm('Lepaskan perangkat? Respons tetap disimpan.')&&send('reset',i)}>Lepas</button></p>)}{names.length<20&&form(v=>send('add',v.name),<><input name="name" required pattern="[a-zA-Z][a-zA-Z .’\x27]{1,50}" placeholder="Nama tambahan"/><button>Tambah peserta</button></>)}<button onClick={csv}><Download/> CSV</button></details>
+ <details><summary>Peserta & laporan ({ids.length})</summary>{ids.map(i=><p key={i}>{names[i]} · {s.stats[ids.indexOf(i)][2]} respons <button onClick={()=>send("verify",i)}>{s.verified.includes(i)?"✓ Batalkan verifikasi":"Verifikasi surat & foto"}</button><button onClick={()=>confirm('Lepaskan perangkat? Respons tetap disimpan.')&&send('reset',i)}>Lepas</button></p>)}{names.length<20&&form(v=>send('add',v.name),<><input name="name" required pattern="[a-zA-Z][a-zA-Z .’\x27]{1,50}" placeholder="Nama tambahan"/><button>Tambah peserta</button></>)}<button onClick={csv}><Download/> CSV</button></details>
  <details><summary>Surat personal</summary><select value={idx} onChange={e=>I(+e.target.value)}>{names.map((t,i)=><option value={i} key={i}>{t}</option>)}</select><div key={idx}>{form(v=>send('letter',{i:idx,msg:v.msg}),<><textarea maxLength={1500} rows={6} name="msg" defaultValue={s.letters[idx]} required/><button>Simpan</button> {s.letters[idx]?'✓ Tersimpan':''}</>)}</div></details>
  <details><summary>Voucher ({s.prizes.length}/5)</summary>{s.prizes.map(v=><p key={v.k}>{names[v.i]} · {v.code} <button disabled={v.paid} onClick={()=>confirm('Transfer sudah berhasil?')&&send('paid',v.k)}>{v.paid?'Lunas':'Tandai lunas'}</button></p>)}</details>
  <a href={demo?'/host':'/host?demo'}>{demo?'Kembali ke live':'Mode latihan →'}</a>{demo&&<><button onClick={()=>send('bots')}>+8 peserta demo</button><button onClick={()=>send('simulate')}>Isi respons demo</button></>}
