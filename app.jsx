@@ -40,21 +40,30 @@ function poster(name,copy,tag,votes,inline=false){
  if(Array.isArray(copy)){
  if(!copy.length)return alert('No published notes yet.')
  const cols=copy.length<4?1:copy.length<=10?2:3,w=960/cols,rows=Math.ceil(copy.length/cols)
- const notes=copy.map((m,i)=>{
+ const notes=copy.flatMap((m,i)=>{
  const font= (cols===1?48:cols===2?31:24)+'px Georgia,serif',lh=cols===1?61:cols===2?41:32
  const lines=wrap(m.msg,w-90,font)
- return {...m,font,lh,lines,h:Math.max(180,Math.min(620,1460/rows-45),lines.length*lh+130)}
+ const capacity=Math.floor(1350/lh)
+ return Array.from({length:Math.ceil(lines.length/capacity)},(_,j)=>{
+ const part=lines.slice(j*capacity,(j+1)*capacity)
+ return {...m,font,lh,lines:part,h:Math.max(180,Math.min(620,1460/rows-45),part.length*lh+130)}
  })
- let heights=Array.from({length:rows},(_,i)=>Math.max(...notes.slice(i*cols,i*cols+cols).map(m=>m.h))+58)
- const all=heights.reduce((a,b)=>a+b,0);c.height=Math.max(1920,all+340)
+ })
+ const pages=[]
+ for(let start=0;start<notes.length;){
+ const heights=Array.from({length:Math.ceil((notes.length-start)/cols)},(_,i)=>Math.max(...notes.slice(start+i*cols,start+i*cols+cols).map(m=>m.h))+58)
+ let all=0,n=0
+ while(n<heights.length&&all+heights[n]<=1580)all+=heights[n++]
+ const batch=notes.slice(start,start+n*cols)
+ start+=batch.length
  box(0,0,1080,c.height,'#efece2')
  for(let x=10;x<1080;x+=26)for(let y=12;y<c.height;y+=26)box(x,y,2,2,'#d3cfc3')
  text('One last message',540,163,'italic 92px Georgia')
  text('23 DECEMBER 2026',540,227,'bold 26px monospace')
  let top=280+(c.height-340-all)/2
- notes.forEach((m,i)=>{
+ batch.forEach((m,i)=>{
  const row=Math.floor(i/cols),col=i%cols,h=heights[row]-58
- g.save();g.translate(540+(col-(Math.min(cols,notes.length-row*cols)-1)/2)*w,top+h/2);g.rotate((i%3-1)*.026)
+ g.save();g.translate(540+(col-(Math.min(cols,batch.length-row*cols)-1)/2)*w,top+h/2);g.rotate((i%3-1)*.026)
  g.shadowColor='#3b251839';g.shadowBlur=20;g.shadowOffsetY=13
  box(-w/2+18,-h/2,w-36,h,['#e2efd8','#fff2b7','#f7dfd9'][i%3]);g.shadowColor='transparent'
  box(-65,-h/2-14,130,37,'#fffdf3c9')
@@ -62,7 +71,9 @@ function poster(name,copy,tag,votes,inline=false){
  text(m.by==='Anonim'?'Anonymous':m.by,0,h/2-28,'bold 22px system-ui',ink,w-74)
  g.restore();if(col===cols-1)top+=heights[row]
  })
- return preview(c,'One last message')
+ pages.push(c.toDataURL())
+ }
+ return previewPages(pages,'One last message')
  }
  if(tag==='U21 WRAPPED'){
  const cats=['Future CEO','Walking Calendar','Emergency Contact','Silent Powerhouse','Mood Booster','Future Mentor','Main Character'],i=cats.indexOf(copy)
@@ -83,69 +94,68 @@ function poster(name,copy,tag,votes,inline=false){
  return inline?c:preview(c,copy)
  }
  const future=tag.toLowerCase().includes('future')
- const sections=copy.split('\u001e').map(part=>{
- const [heading,...body]=part.split('\n')
- return {heading,lines:wrap(body.join('\n').trim(),832,'italic 50px Georgia,serif')}
- })
- if(future){
- const groups=sections.filter(p=>p.lines.some(l=>l.trim()))
+ const groups=copy.split('\u001e').map((part,i)=>{
+ const [title,...body]=part.split('\n')
+ return {title,i,body:body.join('\n').trim()}
+ }).filter(p=>p.body)
  if(!groups.length)return alert('Write a note first.')
- const lineHeight=60
- c.height=377+groups.reduce((h,p)=>h+88+p.lines.length*lineHeight,0)
- box(0,0,1080,c.height,'#00625d')
- box(14,14,1052,c.height-28,ivory)
- g.textAlign='left';g.fillStyle='#00625d';g.font='bold 24px Arial'
- g.fillText('U21   |   BSI Scholarship Unggulan',76,81)
- g.textAlign='right';g.font='24px Georgia';g.fillText('23 December 2026',1004,81)
- g.textAlign='left';g.font='bold 96px Georgia,serif';g.fillStyle=ink;g.fillText('Dear',72,195,290)
- const afterDear=72+Math.min(290,g.measureText('Dear').width)+25
- g.font='italic 106px Georgia,serif';g.fillStyle='#00766b';g.fillText('future me,',afterDear,195,995-afterDear)
- box(76,231,928,2,'#ddccad')
- let pos=267
- for(const section of groups){
- const i=sections.indexOf(section)
- g.fillStyle='#00645f';g.beginPath();g.roundRect(76,pos,66,43,12);g.fill()
- text(String(i+1).padStart(2,'0'),109,pos+31,'bold 25px Arial',ivory)
- g.textAlign='left';g.fillStyle='#00645f';g.font='bold 30px Arial'
- g.fillText(section.heading.toUpperCase(),162,pos+32,842)
- pos+=102
- g.font='italic 50px Georgia,serif';g.fillStyle='#282b32'
- for(const line of section.lines){g.fillText(line,162,pos,842);pos+=lineHeight}
- pos-=14
+ let pages=[]
+ for(let size=60;size>=40;size-=4){
+ const font='italic '+size+'px Georgia,serif',lh=Math.ceil(size*1.26)
+ pages=[{items:[],used:0}]
+ for(const p of groups){
+ let lines=wrap(p.body,853,font)
+ while(lines.length){
+ let page=pages.at(-1)
+ if(page.used+115+Math.min(lines.length,Math.floor(1200/lh))*lh>1260&&page.items.length){
+ page={items:[],used:0};pages.push(page)
  }
- box(76,c.height-106,928,2,'#ddccad')
- g.textAlign='right';g.fillStyle=ink;g.font='italic 46px Georgia,serif';g.fillText(name,1003,c.height-45,888)
- return preview(c,'Dear future me')
+ const chunk=lines.splice(0,Math.floor((1260-page.used-115)/lh))
+ page.items.push({...p,chunk,font,lh})
+ page.used+=115+chunk.length*lh
  }
- const height=sections.reduce((n,p)=>n+105+p.lines.length*65,0)
- c.height=height+575
- box(0,0,1080,c.height,'#c7ddd4');box(32,32,1016,c.height-64,ivory)
- text('U21   |   BSI Scholarship Unggulan',540,113,'bold 27px Arial')
- text('Bridging the Gap',540,245,'italic 111px Georgia')
- text('MY REFLECTION',540,309,'bold 26px monospace','#97612a')
- let y=400
- for(const [i,section] of sections.entries()){
- g.textAlign='left';g.fillStyle='#00645f';g.font='bold 29px Arial'
- g.fillText('0'+(i+1)+'    '+section.heading.toUpperCase(),110,y,850)
- y+=69
- for(const line of section.lines){
- box(110,y+15,855,2,'#e3dac7');g.fillStyle='#2c3437';g.font='italic 50px Georgia,serif'
- g.fillText(line,110,y,850);y+=65
  }
- y+=36
+ if(pages.length===1)break
  }
- text(name,780,c.height-136,'italic 56px Georgia',ink,415)
- text('23 December 2026',290,c.height-140,'28px Arial','#97612a',380)
- preview(c,'Reflection')
+ const prints=[]
+ pages.forEach(({items,used},index)=>{
+ box(0,0,1080,1920,'#00625d');box(20,20,1040,1880,ivory)
+ g.textAlign='left';g.fillStyle='#00625d';g.font='bold 26px Arial'
+ g.fillText('U21   |   BSI Scholarship Unggulan',80,135)
+ g.textAlign='right';g.font='27px Georgia';g.fillText('23 December 2026',1000,135)
+ if(future){
+ g.textAlign='left';g.font='bold 110px Georgia,serif';g.fillStyle=ink;g.fillText('Dear',74,319,298)
+ const x=100+Math.min(298,g.measureText('Dear').width)
+ g.font='italic 121px Georgia,serif';g.fillStyle='#00766b';g.fillText('future me,',x,319,998-x)
+ }else text('Bridging the Gap',540,315,'italic 112px Georgia')
+ box(80,390,920,2,'#ddccad')
+ const gap=(1260-used)/items.length
+ let y=445+gap*.45
+ for(const item of items){
+ g.fillStyle='#00645f';g.beginPath();g.roundRect(80,y,68,46,12);g.fill()
+ text(String(item.i+1).padStart(2,'0'),114,y+32,'bold 25px Arial',ivory)
+ g.textAlign='left';g.fillStyle='#00645f';g.font='bold 32px Arial'
+ g.fillText(item.title.toUpperCase(),168,y+34,830)
+ y+=120
+ g.font=item.font;g.fillStyle='#282b32'
+ for(const line of item.chunk){g.fillText(line,106,y,853);y+=item.lh}
+ y+=gap-5
+ }
+ box(80,1715,920,2,'#ddccad')
+ if(pages.length>1)text((index+1)+' / '+pages.length,156,1813,'26px monospace')
+ g.textAlign='right';g.fillStyle=ink;g.font='italic 58px Georgia,serif';g.fillText(name,995,1813,760)
+ prints.push(c.toDataURL())
+ })
+ previewPages(prints,future?'Dear future me':'Reflection')
 }
 function letterCanvas(message,ink){
  const c=document.createElement('canvas'),g=c.getContext('2d')
- c.width=1200
+ c.width=1080
  let [title,...paras]=message.trim().split(/\n\s*\n/)
  
  if(paras.at(-1)?.startsWith('—'))paras.pop()
  if(!paras.length){paras.push(title);title='A note for you'}
- let rows=[],y,size=42
+ let rows=[],y,size=48
  do{
  rows=[];y=390;g.font=size+'px Georgia,serif'
  for(let para of paras){
@@ -159,11 +169,17 @@ function letterCanvas(message,ink){
  if(line)push()
  y+=size*.52
  }
- if(y<3780)break
+ if(y<1810||size<=32)break
  size-=2
  }while(size>16)
- c.height=Math.max(960,Math.ceil(y+320))
- const H=c.height,blue='#005953',red='#b77311',cream='#fff8e6'
+ const pages=[]
+ for(let start=0;start<rows.length||!start;){
+ const offset=(rows[start]?.[1]||390)-390
+ let end=start
+ while(end<rows.length&&rows[end][1]-offset<1800)end++
+ const chunk=rows.slice(start,end)
+ c.height=1920;g.scale(.9,.9)
+ const H=1920/.9,blue='#005953',red='#b77311',cream='#fff8e6'
  function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
  function type(t,x,y,font,color=blue,w=980){g.fillStyle=color;g.font=font;g.fillText(t,x,y,w)}
  function circle(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
@@ -186,11 +202,13 @@ function letterCanvas(message,ink){
  g.restore()
  g.strokeStyle='#253b6488';g.lineWidth=4
  for(let i=0;i<3;i++){let y=180+i*16;g.beginPath();g.moveTo(805,y);g.bezierCurveTo(865,y-40,905,y+40,987,y);g.stroke()}
- for(const [line,pos] of rows)type(line,110,pos,size+'px Georgia,serif','#302839')
+ for(const [line,pos] of chunk)type(line,110,pos-offset,size+'px Georgia,serif','#302839')
  if(ink){g.save();g.globalCompositeOperation='multiply';g.drawImage(ink,795,H-297,282,165);g.restore()}
  type('23 December 2026',110,H-111,'italic 35px Georgia,serif',red)
  g.textAlign='right';type('Zaki',1030,H-83,'italic 52px Georgia,serif',blue)
- return c
+ pages.push(c.toDataURL());start=end;if(end>=rows.length)break
+ }
+ return pages
 }
 function asset(r,act,n){
  return fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act,token:r.token,host:r.host,stage:r.stage,demo:r.demo,n})}).then(res=>{if(!res.ok)throw Error();return res.json()})
@@ -201,12 +219,12 @@ function Letter({text,r}){
  async function render(){
  let ink
  {const v=await asset(r,'signature',r.n);if(!v.pic)throw Error();ink=new Image();ink.src=v.pic;await ink.decode()}
- if(active){let canvas=letterCanvas(text,ink);set({canvas,url:canvas.toDataURL()})}
+ if(active){set(letterCanvas(text,ink))}
  }
  render().catch(()=>active&&set(false));return()=>{active=false}
  },[text,r.token,retry,r.n])
  return <details className="lesson envelope"><summary>{r.host?'Preview signed postcard':'Open your postcard from Zaki'}</summary>
- {card?<><img src={card.url} style={{display:'block',width:'100%',maxWidth:660,margin:'22px auto',boxShadow:'0 9px 24px #34255225'}} alt={text}/><button onClick={()=>preview(card.canvas,'Postcard')}>Save postcard PNG</button></>:<div style={{whiteSpace:'pre-line',textAlign:'left'}}>{text}<br/>{card===false?<button onClick={()=>again(retry+1)}>Retry postcard</button>:'Preparing postcard…'}</div>}
+ {card?<>{card.map((url,i)=><img key={i} src={url} style={{display:'block',width:'100%',maxWidth:660,margin:'22px auto',boxShadow:'0 9px 24px #34255225'}} alt={text}/>)}<button onClick={()=>previewPages(card,'Postcard')}>Save postcard PNG</button></>:<div style={{whiteSpace:'pre-line',textAlign:'left'}}>{text}<br/>{card===false?<button onClick={()=>again(retry+1)}>Retry postcard</button>:'Preparing postcard…'}</div>}
  <button onClick={()=>navigator.clipboard.writeText(text).then(()=>alert('Letter copied'),()=>alert('Copy is unavailable in this browser'))}>Copy text</button></details>
 }
 function Memory({r}){
@@ -258,6 +276,21 @@ function Memory({r}){
  <dialog ref={zoom} aria-label="Foto mentoring" onClick={()=>zoom.current.close()}><img alt="Foto mentoring"/><button>Close</button></dialog>
  </>}
  </div>
+}
+function previewPages(pages,label,i=0){
+ const d=document.createElement('dialog'),img=document.createElement('img')
+ img.src=pages[i];img.alt=label;d.append(img)
+ const name=label+(pages.length>1?' '+(i+1):'')+'.png'
+ const button=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;d.append(b)}
+ if(pages.length>1){
+ const p=document.createElement('p');p.textContent='Page '+(i+1)+' of '+pages.length+' · Save each page separately';d.append(p)
+ for(const j of [i-1,i+1])if(pages[j])button(j<i?'Previous':'Next',()=>{d.close();previewPages(pages,label,j)})
+ }
+ const link=document.createElement('a');link.href=img.src;link.download=name;link.textContent='Download PNG';d.append(link)
+ const hint=document.createElement('p');hint.textContent='On mobile, press and hold to save.';d.append(hint)
+ button('Close',()=>d.close());d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+ if(navigator.canShare){const file=new File([Uint8Array.from(atob(pages[i].split(',')[1]),ch=>ch.charCodeAt(0))],name,{type:'image/png'})
+ if(navigator.canShare({files:[file]}))button('Share',()=>navigator.share({files:[file]}).catch(()=>{}))}
 }
 function preview(c,label='Story U21'){
  const d=document.createElement('dialog');d.innerHTML='<img alt="Story U21"><p>On your phone, press and hold the image to save.</p><a download="U21.png">Download PNG</a><button>Close</button>';document.body.append(d)
