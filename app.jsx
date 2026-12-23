@@ -299,6 +299,21 @@ function Illustration({n}){
  </svg>
 }
 
+function VoteResults({s}){
+ const ordered=[...new Set([...s.ids,...Object.keys(s.voteCounts)])].sort((a,b)=>(s.voteCounts[b]||0)-(s.voteCounts[a]||0))
+ if(!s.total)return <p>Belum ada suara masuk.</p>
+ return <div style={{background:'#fffaf2',borderRadius:20,padding:'18px',color:'#221b44',marginTop:16,textAlign:'left'}}>
+ <strong>{s.winners.length>1?'Hasil seri':'Hasil voting'} · {s.total} suara</strong>
+ {ordered.map(id=>{
+ const count=s.voteCounts[id]||0,pct=100*count/s.total,won=s.winners.includes(id)
+ return <div key={id} style={{marginTop:14}}>
+ <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:8,flexWrap:'wrap',fontSize:16}}>
+ <span style={{fontWeight:won?850:550}}>{won?'🏆 ':''}{s.roster[id]}{s.choice===id?' · pilihanmu':''}</span>
+ <b style={{whiteSpace:'nowrap'}}>{count} suara · {pct.toLocaleString('id-ID',{maximumFractionDigits:1})}%</b></div>
+ <div style={{marginTop:5,borderRadius:6,height:8,background:'#e8e3f4'}}><div style={{height:'100%',width:pct+'%',borderRadius:6,background:won?'#5735d9':'#a797e6'}}/></div>
+ {won&&s.me===id&&<button onClick={()=>poster(s.roster[id],s.title,'U21 WRAPPED')}>Simpan award</button>}
+ </div>})}</div>
+}
 function Page(){
  const [s,S]=useState({}),[mode,M]=useState(''),[err,E]=useState(''),[sound,A]=useState(false),[idx,I]=useState(0),[draft,D]=useState({}),[clock,C]=useState(0)
  const ref=useRef({}),r=ref.current,host=mode==='host',p=mode==='join',k=s.kind,n=s.n,names=s.roster||[],ids=s.ids||[],demo=r.demo
@@ -340,7 +355,7 @@ function Page(){
  {['lobby','bye'].includes(k)&&<div className="chips">{(k==='bye'?names:ids.map(i=>names[i])).map((t,i)=><span style={{animationDelay:i*.13+'s'}} key={t}>{t}</span>)}</div>}
  {k==='roles'&&['MC','Tilawah','Dokumentasi'].map((role,j)=><article key={role}><small>{role}</small><h2 key={s.roles[j]}>{names[s.roles[j]]||'—'}</h2>{host&&<><button onClick={()=>send('roles',{j})}>Acak</button><select value={s.roles[j]??''} onChange={e=>send('roles',{j,i:e.target.value})}><option disabled value="">Pilih</option>{ids.map(i=><option key={i} disabled={s.roles.includes(i)} value={i}>{names[i]}</option>)}</select></>}</article>)}
  {host&&k==='roles'&&<button onClick={()=>send('roles',{j:-1})}>Acak semua</button>}
- {(labels.length>0||k==='vote')&&!fields&&<><div className="choices">{(k==='vote'?ids:labels).map((v,j)=>{let id=k==='vote'?v:j;return <button className={s.correct===j?'green':s.choice===id?s.correct!=null?'red':'selected':''} key={id} disabled={!p||s.done||s.shown||id===s.me} onClick={()=>send('answer',id)}>{k==='vote'?names[v]:v} {s.result?' · '+(s.result[j]||0):''}{s.correct===j?' ✓':s.choice===id?s.correct!=null?' ✗':' • pilihanmu':''}</button>})}</div>
+ {s.voteCounts?<VoteResults s={s}/>:(labels.length>0||k==='vote')&&!fields&&<><div className="choices">{(k==='vote'?ids:labels).map((v,j)=>{let id=k==='vote'?v:j;return <button className={s.correct===j?'green':s.choice===id?s.correct!=null?'red':'selected':''} key={id} disabled={!p||s.done||s.shown||id===s.me} onClick={()=>send('answer',id)}>{k==='vote'?names[v]:v} {s.result?' · '+(s.result[j]||0):''}{s.correct===j?' ✓':s.choice===id?s.correct!=null?' ✗':' • pilihanmu':''}</button>})}</div>
  {s.why&&<article>{s.why}</article>}{s.winners.map(i=><h2 key={i}> {names[i]} {s.me===i&&<button onClick={()=>poster(names[i],s.title,'U21 WRAPPED')}>Simpan award</button>}</h2>)}
  {host&&!s.shown&&<button onClick={()=>send('show')}>Tutup & tampilkan hasil</button>}</>}
  {fields&&labels.map((l,i)=><label key={l}>{l}{p&&<textarea value={val(i)} maxLength={400} onChange={e=>change(n+'-'+i,e.target.value)}/>}</label>)}
