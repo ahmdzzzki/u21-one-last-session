@@ -429,9 +429,9 @@ function Studio({s,r,host,pass}){
  `}</style>
  {error&&<p role="alert">{error}</p>}
  {!board?!error&&'Opening the booth…':<>
- <strong aria-live="polite">{total}/13 photos {board.locked?'· Locked':total===13?'· Everyone is here!':'· Waiting for selfies'}</strong>
+ <strong aria-live="polite">{total}/13 photos {s.archive?'· Shared':board.locked?'· Locked':total===13?'· Everyone is here!':'· Waiting for selfies'}</strong>
  {total===13&&<><p>13 faces. One memory.</p><div aria-hidden="true" className="rain13">{Array.from({length:35},(_,i)=><i key={i} style={{left:(i*37%100)+'%',animationDelay:(i%8)*.11+'s',background:['#fb8953','#5d49ea','#f7cc49','#2bb7a3'][i%4]}}/>)}</div></>}
- {!board.locked?<>
+ {(!board.locked||s.archive)&&<>
  {seats.map((row,j)=><div key={j} className="row13">{row.map(i=>{
  let name=i===12?'Zaki':r.demo?'Demo '+(i+1):faces[i]
  return <div className="tile13" key={i} style={{outline:i===mine?'2px solid #fb8953':''}}>{board.slots[i]?<img key={board.slots[i].slice(-48)} src={board.slots[i]} alt={name}/>:<span>{name[0]}</span>}{name}</div>
@@ -443,10 +443,11 @@ function Studio({s,r,host,pass}){
  <label className="pick13">Take a selfie<input type="file" accept="image/*" disabled={busy} capture="user" onChange={choose}/></label>
  <label className="pick13">Choose from gallery<input disabled={busy} type="file" accept="image/*" onChange={choose}/></label>
  {board.slots[mine]&&<button disabled={busy} onClick={()=>save(null)}>Remove my photo</button>}
- <p>{busy?'Processing…':draft?'Review your photo and tap Send selfie.':board.slots[mine]?'Photo submitted. Retake before the group photo is locked.':'Center your face in the frame.'}</p>
+ <p>{busy?'Processing…':draft?'Review your photo and tap Send selfie.':board.slots[mine]?'Photo saved.':'Center your face in the frame.'}</p>
  {host&&<button disabled={busy||!total||!!draft} onClick={seal}>Lock the Memories · {total}/13</button>}
  </>}
- </>:<>
+ </>}
+ {board.locked&&<>
  {card&&<img src={card.url} style={{display:'block',width:'100%',maxWidth:360,margin:'18px auto',borderRadius:12}} alt="One Last Session"/>}
  {!stage&&<><input style={{display:'block',width:'100%',maxWidth:380,margin:'12px auto',fontSize:16,padding:10,boxSizing:'border-box'}} aria-label="Caption pribadi opsional" maxLength={80} placeholder="Your caption (optional)" value={caption} onChange={e=>C(e.target.value)}/>
  <button disabled={!card} onClick={()=>preview(card.canvas,'U21 Photobooth')}>Save Story PNG</button></>}
@@ -492,6 +493,82 @@ function VoteResults({s}){
 
  </div>})}</div>
 }
+function Practice({set}){
+ const [i,I]=useState(0),[ans,A]=useState([]),[left,L]=useState(null)
+ const done=i===set.length-1,q=set[i+1],picked=ans[i]
+ useEffect(()=>{
+ if(left===null||done||picked!==undefined)return
+ if(left<=0){A([...ans,-1]);return}
+ let t=setTimeout(()=>L(left-1),1000);return()=>clearTimeout(t)
+ },[left,picked,i])
+ return <section className="paper"><small>PRIVATE PRACTICE • NO PRIZES</small><h2>{set[0]}</h2>
+ {done?<><p>{ans.filter((v,j)=>set[j+1][4]===v).length} / {ans.length} correct</p><button onClick={()=>{A([]);I(0);L(null)}}>Play again</button></>:left===null?<button onClick={()=>L(20)}>Start round</button>:left>15?<h3>Get ready · {left-15}</h3>:<>
+ <small>{i+1} / 3 · {left}s</small><p>{q[0]}</p>{q.slice(1,4).map((a,j)=><button key={j} disabled={picked!==undefined} style={{opacity:1,background:picked===undefined?'#125653':j===q[4]?'#10724d':j===picked?'#ad3038':'#686f70'}} onClick={()=>A([...ans,j])}>{a}</button>)}
+ {picked!==undefined&&<><p>{picked===q[4]?'Correct!':(picked<0?'Time’s up. ':'Try again next time. ')+q[q[4]+1]}</p><button onClick={()=>{I(i+1);L(20)}}>Continue →</button></>}</>}
+ </section>
+}
+function Board({s,r,refresh}){
+ const [edit,E]=useState({msg:'',anon:false,key:null}),[status,Z]=useState('')
+ async function post(){
+ Z('Sending…')
+ try{let res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'post',token:r.token,x:edit})})
+ if(!res.ok)throw Error();E({msg:'',anon:false,key:null});Z('Saved to the group board.');refresh()}catch{Z('Could not save. Check the connection or edit an existing note.')}
+ }
+ return <><section className="paper"><p>Everyone in the group can read these notes.</p><textarea aria-label="Group message" value={edit.msg} maxLength={450} onChange={e=>E({...edit,msg:e.target.value})}/><label><input type="checkbox" checked={edit.anon} onChange={e=>E({...edit,anon:e.target.checked})}/> Hide my name</label>
+ <button disabled={!edit.msg.trim()||status==='Sending…'} onClick={post}>{edit.key===null?'Post note':'Save changes'}</button>
+ {edit.key!==null&&<button onClick={()=>E({msg:'',anon:false,key:null})}>Cancel</button>}<p role="status">{status}</p>
+ {!!s.notes.length&&<button onClick={()=>poster('',s.notes,'One last message')}>Save wall PNG</button>}</section>
+ <div className="board">{s.notes.map((w,i)=><div key={i}><Note w={w} i={i}/>{w.own&&<button onClick={()=>{Z('');E({msg:w.msg,anon:w.anon,key:w.key});window.scrollTo(0,0)}}>Edit my note</button>}</div>)}</div></>
+}
+function Lane({s,r,draft,change,refresh,err}){
+ const [tab,T]=useState(-1),[g,G]=useState('10')
+ const tabs=['Learning recap','Wrapped','Practice games','Dear future me','One last message','A letter from Zaki','One more photo','Memory gallery','AOTM guide','Final goodbye']
+ const sections=['Revisit the lesson','Awards & final scores','Five rounds, your pace','Keep a wish for later','Leave a note for everyone','Your signed postcard','Update your selfie','April to December','Personal Leadership Blueprint','A few words before you go']
+ const go=i=>{T(i);window.scrollTo(0,0)}
+ const f=s.flow,name=faces[s.me],left=Math.max(0,Math.ceil((s.cut-Date.now()-r.offset)/60000))
+ const write=n=><div className="paper">{f[n][4].map((l,j)=><label key={j}>{l}<textarea rows={3} maxLength={400} value={draft[n+'-'+j]||''} onChange={e=>change(n+'-'+j,e.target.value)}/></label>)}<p>Draft saved on this browser only. Save your PNG before changing devices.</p><button onClick={()=>poster(name,f[n][4].map((l,i)=>(n===24?['Where I am','My fourth semester goal','My next step'][i]:l)+'\n'+(draft[n+'-'+i]||'')).join('\u001e'),f[n][1])}>Save Story PNG</button></div>
+ return <main className="lane"><style>{`
+ .lane{display:block;max-width:980px;padding:24px 0 70px;color:#133e39;font-family:system-ui}
+ .lane h1{font:italic clamp(45px,8vw,94px)/1 Georgia;letter-spacing:-.055em;margin:28px 0}
+ .lane h2{font:normal clamp(26px,4vw,38px)/1.12 Georgia;letter-spacing:-.025em}
+ .lane .shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,272px),1fr));gap:18px;margin-top:30px}
+ .lane button{background:#115852;color:white;font:600 15px system-ui;border-radius:24px;margin:5px 4px 5px 0}
+ .lane .leaf,.lane .paper{color:#103e38;background:#fffcf3;border:1px solid #163e321f;padding:clamp(18px,3vw,30px);border-radius:8px;box-shadow:0 5px 16px #4844260a;margin:15px 0;overflow-wrap:anywhere}
+ .lane .leaf{display:block;width:100%;text-align:left;margin:0;min-height:166px;background:linear-gradient(135deg,#fffdf5 88%,#e7ce96 88.2%);transition:.25s}
+ .lane .leaf:nth-child(3n+1){background-color:#d3e9df;background-image:linear-gradient(135deg,transparent 88%,#b1d3c4 88.2%)}
+ .lane .leaf:nth-child(3n+2){background:#f8e8ca}
+ .lane .leaf:last-child,.lane .last{background:#104d47;color:#fff7dc}
+ .lane .leaf b{display:block;font:italic 30px Georgia;margin:18px 0 6px}
+ .lane p,.lane label{font-size:17px;line-height:1.6}
+ .lane .board .sticky button{background:none;color:#212143;border-radius:0}
+ .lane textarea{width:100%;display:block;font:17px system-ui;padding:14px;margin:8px 0 22px}
+ .lane .last{text-align:center;padding:60px 20px;border-radius:14px}
+ .lane .last span{display:inline-block;font:italic 24px Georgia;margin:10px}
+ @media(prefers-reduced-motion:no-preference){.lane .leaf:hover{transform:translateY(-5px) rotate(-1deg)}.lane .leaf,.lane .last span,.lane .paper{animation:enterLane .55s both}@keyframes enterLane{from{opacity:0;translate:0 14px}}}
+ `}</style>
+ {tab<0?<><small>U21　 /　 BSI SCHOLARSHIP UNGGULAN</small><h1>Memory <em>Lane.</em></h1><p>Welcome back, {name}. Pick up wherever you like.</p>
+ <small>OPEN UNTIL 31 DEC 2026 · 23.59 WIB　 /　 {Math.floor(left/1440)}d {Math.floor(left/60)%24}h {left%60}m</small>
+ <div className="shelf">{tabs.map((t,i)=><button className="leaf" key={i} style={{animationDelay:i*.045+'s'}} onClick={()=>go(i)}><small>{String(i+1).padStart(2,'0')}　↗</small><b>{t}</b>{sections[i]}</button>)}</div></>:<><button onClick={()=>go(-1)}>← Memory Lane</button><h1>{tabs[tab]}</h1></>}
+ {err&&<p>{err}</p>}
+ {tab===0&&<>{[11,12,13,14,15,16,17,19,20,22,23,24].map(i=><section className="paper" key={i}><h2>{f[i][1]}</h2><p>{f[i][2]}</p>{lessons[i]?.map(([a,b])=><p key={a}><b>{a}</b><br/>{b}</p>)}{i!==24&&f[i][4]&&<p>{f[i][4].join(' · ')}</p>}{f[i][0]==='quiz'&&<details><summary>Check answer</summary><p>{f[i][4][f[i][5]]}</p><p>{f[i][3]}</p></details>}</section>)}{write(24)}</>}
+ {tab===1&&<>{s.awards.map(a=><div key={a.title} className="paper"><small>{a.title}</small><h2>{faces[a.i]} · {a.count} votes</h2>{a.i===s.me&&<AwardPreview name={name} title={a.title} count={a.count} canSave/>}</div>)}<h2>Final leaderboard</h2>{s.leaders.map((l,i)=><p key={l.i}>{i+1}. {faces[l.i]}　{l.points} pts</p>)}</>}
+ {tab===2&&<><p>Practice results never affect the final leaderboard.</p>{Object.keys(s.games).map(k=><button key={k} onClick={()=>G(k)}>{s.games[k][0]}</button>)}<Practice key={g} set={s.games[g]}/></>}
+ {tab===3&&write(27)}
+ {tab===4&&<Board {...{s,r,refresh}}/>}
+ {tab===5&&s.letter&&<Letter text={s.letter} r={r}/>}
+ {tab===6&&<><p>Only your slot can change. New selfies appear for everyone. Your caption stays private.</p><Studio s={s} r={r}/></>}
+ {tab===7&&<Memory r={r}/>}
+ {tab===8&&<><h2>Personal Leadership Blueprint</h2>{lessons[26].map(([h,b])=><div className="paper" key={h}><h2>{h}</h2><p>{b}</p></div>)}<p>Checklist sebelum mengumpulkan</p>{f[26][4].map(t=><label style={{display:'block'}} key={t}><input type="checkbox"/> {t}</label>)}<p>Ikuti info pengumpulan dan tenggat dari grup WhatsApp.</p></>}
+ {tab===9&&<div className="last"><small>APRIL TO DECEMBER　 /　 2026</small><h2>Different campuses.<br/>One chapter together.</h2>{faces.slice(0,12).map((t,i)=><span key={t} style={{animationDelay:i*.18+'s'}}>{t}</span>)}<FinalPhoto r={r}/><p>Thank you for every story, every brave first answer and every laugh between deadlines.</p><h2>Until our paths cross again.</h2><p>Ahmad Zaki<br/>Your mentor, 2026</p></div>}
+ {tab>=0&&<div style={{marginTop:36}}><button onClick={()=>go(-1)}>All chapters</button>{tab<9&&<button onClick={()=>go(tab+1)}>{tabs[tab+1]} →</button>}</div>}
+ </main>
+}
+function FinalPhoto({r}){
+ const [pic,P]=useState(''),[ink,I]=useState('')
+ useEffect(()=>{asset(r,'memory',33).then(a=>P(a.photos.find(x=>x.month==='December')?.pic)).catch(()=>{});asset(r,'signature',33).then(a=>I(a.pic)).catch(()=>{})},[])
+ return <>{pic&&<img alt="Our original December photo" style={{width:'min(90%,340px)',display:'block',margin:'32px auto',transform:'rotate(-3deg)'}} src={pic}/>}{ink&&<img alt="Zaki" style={{width:100,filter:'invert(1)'}} src={ink}/>}</>
+}
+
 function Page(){
  const [s,S]=useState({}),[mode,M]=useState(''),[err,E]=useState(''),[sound,A]=useState(false),[idx,I]=useState(0),[draft,D]=useState({}),[clock,C]=useState(0)
  const ref=useRef({}),r=ref.current,host=mode==='host',p=mode==='join',k=s.kind,n=s.n,names=s.roster||[],ids=s.ids||[],demo=r.demo
@@ -501,8 +578,9 @@ function Page(){
  let seq=++r.seq;r.busy=true
  try{let res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act,x,n:r.n,joined:s.joined?.[ids.indexOf(x)],host:r.host,token:r.token,gate:r.gate,stage:r.stage,demo:r.demo,})})
  let t=await res.json();if(seq!==r.seq)return
+ if(t.closed||t.waiting){document.querySelectorAll('dialog').forEach(d=>d.remove());r.closed=t.closed;S(t);return}
  if(!res.ok&&!t.error)throw Error();if(t.error){if(res.status===403){S({});r.n=undefined}E(t.error);if(res.status===403&&host){r.host='';sessionStorage.removeItem('mentor')}return}
- if(t.open){r.n=undefined;S(t);E("")}if(t.token){D({});localStorage.removeItem(r.key+'notes');localStorage.setItem(r.key,t.token);r.token=t.token}
+ if(t.archive&&t.me!=null){r.archive=true;E("")}if(t.open){r.n=undefined;S(t);E("")}if(t.token){D({});localStorage.removeItem(r.key+'notes');localStorage.setItem(r.key,t.token);r.token=t.token}
  if(act){E('');r.busy=false;return send()}
  if(t.n!==r.n||t.winner!==r.win||t.shown!==r.shown){ping();E('');if(t.n!==r.n){document.querySelector("dialog")?.close();window.scrollTo(0,0)}}
  if(!t.letter&&r.hadLetter)document.querySelector("dialog")?.close();r.hadLetter=!!t.letter;if(t.now)r.offset=t.now-Date.now();r.quick=!!t.race?.start&&t.now<t.race.start+20750;r.n=t.n;r.win=t.winner;r.shown=t.shown;S(t);if(r.off){r.off=false;E('')}
@@ -510,18 +588,21 @@ function Page(){
  }
  useEffect(()=>{let q=new URLSearchParams(location.hash.slice(1)),m=location.pathname.startsWith('/host')?'host':location.pathname.startsWith('/stage')?'stage':'join'
  r.mode=m;r.seq=0;r.demo=location.search.includes('demo');r.key='u21-'+r.demo;r.token=m==="join"?localStorage.getItem(r.key):null;r.gate=q.get('room');r.stage=q.get('stage');r.host=m==='host'?sessionStorage.getItem('mentor'):null;M(m);D(JSON.parse(localStorage.getItem(r.key+'notes')||'{}'));send()
- let a=setInterval(()=>{if(!r.busy&&(r.quick||Date.now()-(r.lastPoll||0)>=2100)){r.lastPoll=Date.now();send()}},750),b=setInterval(()=>{C(Date.now());if(r.end&&r.end>=Date.now()&&r.end-Date.now()<3000)ping()},1000);return()=>{clearInterval(a);clearInterval(b)}},[])
+ let a=setInterval(()=>{if(!r.closed&&!r.busy&&(r.quick||Date.now()-(r.lastPoll||0)>=(r.archive?10000:2100))){r.lastPoll=Date.now();send()}},750),b=setInterval(()=>{C(Date.now());if(r.end&&r.end>=Date.now()&&r.end-Date.now()<3000)ping()},1000);return()=>{clearInterval(a);clearInterval(b)}},[])
  r.end=s.end
+ useEffect(()=>{if(s.cut&&clock+r.offset>=s.cut){r.closed=true;document.querySelectorAll('dialog').forEach(d=>d.remove());S({closed:true})}},[clock,s.cut])
  const link=(stage=false)=>location.origin+(stage?'/stage':'/')+(demo?'?demo':'')+'#'+(stage?'stage='+s.stage:'room='+s.gate)
  const form=(fn,children)=><form onSubmit={e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.currentTarget)))}}>{children}</form>
  function change(key,v){let d={...draft,[key]:v};D(d);localStorage.setItem(r.key+'notes',JSON.stringify(d))}
  let fields=['reflect','future'].includes(k),labels=k==='plan'?[]:s.opts||[],val=i=>draft[n+'-'+i]??(k==='plan'&&i===0?draft['24-1']:'')??'',remain=Math.max(0,Math.ceil((s.end-clock)/1000))
  let csv=()=>save('U21.csv','Nama,Join UTC,Aktivitas,Voucher,Status\n'+s.stats.map(row=>{let prize=s.prizes.find(t=>names[t.i]===row[0]);return [...row,prize?.code,prize?prize.paid?'Dibayar':'Menunggu':''].join(',')}).join('\n'))
+ if(s.closed||s.waiting)return <main style={{display:'block',maxWidth:760}}><small>U21 • DECEMBER 2026</small><h1>{s.closed?'Until we meet again.':'One more step.'}</h1><p>{s.closed?'This chapter has closed. Thank you for being part of it.':'Ask Zaki via WhatsApp to verify this device, then keep this page open.'}</p></main>
+ if(s.archive&&s.me!=null)return <Lane key={s.me} {...{s,r,draft,change,err}} refresh={()=>send()}/>
  return <div className={['bye','letter'].includes(k)?'night':''}><header><div className="brand">U21 | BSI Scholarship Unggulan</div><span>{demo?'PRACTICE • ':''}23 DEC 2026</span><button aria-label="Sound effects" aria-pressed={sound} onClick={()=>{r.audio=sound?null:new AudioContext();A(!sound);ping()}}>{sound?<Volume2/>:<VolumeX/>}</button></header>
  {s.leaders&&<details className="ranking"><summary>Leaderboard • {s.leaders[0]?.points||0} top score</summary>{s.leaders.map((l,i)=><div key={l.i}>{i+1}. {names[l.i]} • {l.points} points {l.won?' • winner':''}</div>)}</details>}
  {err&&<div className="error">{err}</div>}
  {n==null?<main className="landing" style={{display:"block",maxWidth:820}}><section><small>MENTORING  /  13</small><h1>One Last<br/><em>Session.</em></h1><p>Lead yourself before leading others.</p>
- {host?form(v=>{sessionStorage.setItem('mentor',v.key);r.host=v.key;send()},<><input type="password" name="key" required placeholder="Password mentor"/><button>Open dashboard →</button></>):s.open?form(v=>send('join',v.name),<><select name="name" required defaultValue=""><option disabled value="">Choose your name</option>{s.open.map(a=><option key={a}>{a}</option>)}</select><button>Join session <ArrowRight/></button><p>{s.count} joined</p></>):<p>{err?'Ask Zaki for your invitation link.':'Connecting…'}</p>}
+ {host?form(v=>{sessionStorage.setItem('mentor',v.key);r.host=v.key;send()},<><input type="password" name="key" required placeholder="Password mentor"/><button>Open dashboard →</button></>):s.open?form(v=>send('join',v.name),<><select name="name" required defaultValue=""><option disabled value="">Choose your name</option>{s.open.map(a=><option key={a}>{a}</option>)}</select><button>Continue <ArrowRight/></button><p>{s.archive?'Missing your name? Use your original browser or message Zaki on WhatsApp.':s.count+' joined'}</p></>):<p>{err?'Ask Zaki for your invitation link.':'Connecting…'}</p>}
  </section></main>:<main className={host?'host':''}>
  <section key={n} className={"scene hue"+n%5}>
  <small>{demo?'PRACTICE  /  ':''}{k==='vote'?'WRAPPED  /  '+(n-2)+' OF 7':p?names[s.me]:ids.length+' PRESENT'} {remain>0?' • '+Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0'):''}</small>
@@ -548,10 +629,10 @@ function Page(){
  {(labels.length||['vote','wall'].includes(k))?<p>{s.done?'✓ Recorded · ':''}{s.total}/{ids.length} responses</p>:null}
  {p&&s.prizes.filter(v=>+v.k===n).map(v=><Reward key={v.code} v={v} demo={demo} name={names[v.i]}/> )}
  </section>
- {host&&<aside><small>KONTROL MENTOR • {n+1}/{s.list.length}</small><select value={n} onChange={e=>send('go',+e.target.value)}>{s.list.map((t,i)=><option key={i} value={i}>{i+1}. {t}</option>)}</select>
+ {host&&<aside>{demo&&<><small>KONTROL MENTOR • {n+1}/{s.list.length}</small><select value={n} onChange={e=>send('go',+e.target.value)}>{s.list.map((t,i)=><option key={i} value={i}>{i+1}. {t}</option>)}</select>
  <div className="nav"><button disabled={!n} onClick={()=>send('go',n-1)}><ArrowLeft/></button><button disabled={n===33} onClick={()=>{if(k!=="gift"||s.winner||confirm("Lewati tantangan tanpa mengumumkan hadiah?"))send("go",n+1)}}>Lanjut <ArrowRight/></button></div>
  <p>{s.note}</p>{[1,3,5,0].map(i=><button key={i} onClick={()=>send('timer',i)}>{i?i+'m':'Stop'}</button>)}
- <hr/><button onClick={()=>navigator.clipboard.writeText(link()).then(()=>alert('Link peserta disalin'),()=>prompt('Salin link',link()))}>Salin link peserta</button><a target="_blank" href={link(true)}>Buka Stage ↗</a>
+ </>}<hr/><button onClick={()=>navigator.clipboard.writeText(link()).then(()=>alert('Link peserta disalin'),()=>prompt('Salin link',link()))}>Salin link peserta</button>{demo&&<a target="_blank" href={link(true)}>Buka Stage ↗</a>}
  <details><summary>Peserta & laporan ({ids.length})</summary>{ids.map(i=><p key={i}>{names[i]} · {s.stats[ids.indexOf(i)][2]} respons <button onClick={()=>send("verify",i)}>{s.verified.includes(i)?"✓ Batalkan verifikasi":"Verifikasi surat & foto"}</button><button onClick={()=>confirm('Lepaskan perangkat? Respons tetap disimpan.')&&send('reset',i)}>Lepas</button></p>)}{names.length<20&&form(v=>send('add',v.name),<><input name="name" required pattern="[a-zA-Z][a-zA-Z .’\x27]{1,50}" placeholder="Nama tambahan"/><button>Tambah peserta</button></>)}<button onClick={csv}><Download/> CSV</button></details>
  <details><summary>Surat personal</summary><select value={idx} onChange={e=>I(+e.target.value)}>{names.map((t,i)=><option value={i} key={i}>{t}</option>)}</select><div key={idx}>{form(v=>send('letter',{i:idx,msg:v.msg}),<><textarea maxLength={1500} rows={6} name="msg" defaultValue={s.letters[idx]} required/><button>Save</button> {s.letters[idx]?'✓ Tersimpan':''}</>)}</div></details>
  <details><summary>Voucher ({s.prizes.length}/5)</summary>{s.prizes.map(v=><p key={v.k}>{names[v.i]} · {v.code} <button disabled={v.paid} onClick={()=>confirm('Transfer sudah berhasil?')&&send('paid',v.k)}>{v.paid?'Lunas':'Tandai lunas'}</button></p>)}</details>
@@ -562,4 +643,5 @@ function Page(){
 
 const phonePass=new URLSearchParams(location.hash.slice(1)).get('selfie')
 createRoot(document.getElementById('root')).render(phonePass?<Studio s={{}} r={{demo:location.search.includes('demo')}} pass={phonePass}/>:<Page/>)
+
 
