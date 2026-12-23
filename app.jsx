@@ -21,14 +21,14 @@ function poster(name,copy,tag='MY 2027 COMMITMENT'){
  label('One Last Session.',80,1815,68);label('',825,1840,158,'#ffeb72')
  preview(c)
 }
-function letterCanvas(message){
+function letterCanvas(message,ink){
  const c=document.createElement('canvas'),g=c.getContext('2d')
  c.width=1200
  const [title,...paras]=message.trim().split(/\n\s*\n/)
- const signature=paras.at(-1)?.startsWith('—')?paras.pop():''
+ if(paras.at(-1)?.startsWith('—'))paras.pop()
  let rows=[],y,size=42
  do{
- rows=[];y=340;g.font=size+'px Georgia,serif'
+ rows=[];y=390;g.font=size+'px Georgia,serif'
  for(let para of paras){
  let line=''
  function push(){rows.push([line,y]);y+=size*1.42;line=''}
@@ -43,34 +43,73 @@ function letterCanvas(message){
  if(y<3780)break
  size-=2
  }while(size>16)
- c.height=Math.max(2134,Math.ceil(y+220))
- const wash=g.createLinearGradient(0,0,1200,c.height)
- wash.addColorStop(0,'#efe6d4');wash.addColorStop(1,'#edcfc0')
- g.fillStyle=wash;g.fillRect(0,0,c.width,c.height)
- g.fillStyle='#fffbf2';g.fillRect(36,36,1128,c.height-72)
- g.fillStyle='#97482e';g.font='bold 26px Arial';g.fillText('U21    |    BSI Scholarship Unggulan',110,128)
- g.textAlign='right';g.font='italic 31px Georgia';g.fillText('23 Desember 2026',1090,128)
- g.textAlign='left';g.font='italic 81px Georgia';g.fillText(title,110,252,980)
- g.fillStyle='#302638';g.font=size+'px Georgia,serif'
- for(const [line,pos] of rows)g.fillText(line,110,pos,980)
- g.textAlign='right';g.fillStyle='#934328';g.font='italic 56px Georgia';g.fillText(signature,1090,c.height-132,960)
+ c.height=Math.max(2134,Math.ceil(y+300))
+ const H=c.height,blue='#253b64',red='#c94c38',cream='#fff8e6'
+ function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+ function type(t,x,y,font,color=blue,w=980){g.fillStyle=color;g.font=font;g.fillText(t,x,y,w)}
+ function circle(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+ rect(0,0,1200,H,cream)
+ g.save();g.transform(1,0,-.65,1,0,0)
+ for(let i=0;i<1200+H;i+=154){rect(i,0,46,H,red);rect(i+77,0,46,H,blue)}
+ g.restore();rect(24,24,1152,H-48,cream)
+ for(let i=0;i<27000;i++)rect(Math.random()*1200,Math.random()*H,2,2,'#7956290d')
+ type('U21   |   BSI Scholarship Unggulan',108,110,'bold 29px Arial')
+ type('Menuju semester 4',108,173,'italic 46px Georgia,serif',red)
+ type(title,106,298,'italic 82px Georgia,serif',blue,800)
+ g.save();g.translate(948,79);g.rotate(.08)
+ rect(0,0,168,201,red)
+ for(let i=0;i<10;i++)for(let x of [0,168])circle(x,10+i*20,5,cream)
+ for(let i=0;i<8;i++)for(let y of [0,201])circle(13+i*20,y,5,cream)
+ rect(14,14,140,173,cream);rect(19,19,130,120,'#acdbe8')
+ circle(85,82,42,'#ffbc45')
+ for(let [x,y,c] of [[133,164,'#429483'],[34,175,blue]]){g.save();g.beginPath();g.rect(19,19,130,120);g.clip();circle(x,y,84,c);g.restore()}
+ type('U21    •    04',30,174,'bold 21px monospace')
+ g.restore()
+ g.strokeStyle='#253b6488';g.lineWidth=4
+ for(let i=0;i<3;i++){let y=180+i*16;g.beginPath();g.moveTo(805,y);g.bezierCurveTo(865,y-40,905,y+40,987,y);g.stroke()}
+ for(const [line,pos] of rows)type(line,110,pos,size+'px Georgia,serif','#302839')
+ if(ink){g.save();g.globalCompositeOperation='multiply';g.drawImage(ink,795,H-297,282,165);g.restore()}
+ type('23 Desember 2026',110,H-111,'italic 35px Georgia,serif',red)
+ g.textAlign='right';type('Zaki',1030,H-83,'italic 52px Georgia,serif',blue)
  return c
 }
-function Letter({text}){
- const [title,...paras]=text.split(/\n\s*\n/)
- return <details className="lesson envelope"><summary>Buka surat dari Kak Zaki</summary>
- <article style={{maxWidth:710,margin:'18px auto',background:'#fffaf0',color:'#32283a',padding:'clamp(22px,5vw,64px)',font:'19px/1.7 Georgia,serif',borderRadius:8}}>
- <small>U21　 /　 23 DES 2026</small><h2 style={{font:'italic 2em Georgia',color:'#904429'}}>{title}</h2>
- {paras.map((t,i)=><div key={i} style={{marginTop:18,...t.startsWith('—')?{textAlign:'right',fontStyle:'italic',fontSize:26}:{}}}>{t}</div>)}
- </article><button onClick={()=>preview(letterCanvas(text),'Surat U21')}>Simpan surat PNG</button>
- <button onClick={()=>navigator.clipboard.writeText(text).then(()=>alert('Surat disalin'),()=>alert('Pilih teks surat untuk menyalin secara manual'))}>Salin teks</button></details>
+function asset(r,act,n){
+ return fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act,token:r.token,n})}).then(res=>{if(!res.ok)throw Error();return res.json()})
+}
+function Letter({text,r}){
+ const [card,set]=useState(null),[retry,again]=useState(0)
+ useEffect(()=>{let active=true;set(null)
+ async function render(){
+ let ink
+ if(!r.demo){const v=await asset(r,'signature',r.n);if(!v.pic)throw Error();ink=new Image();ink.src=v.pic;await ink.decode()}
+ if(active){let canvas=letterCanvas(text,ink);set({canvas,url:canvas.toDataURL()})}
+ }
+ render().catch(()=>active&&set(false));return()=>{active=false}
+ },[text,r.token,retry,r.n])
+ return <details className="lesson envelope"><summary>Buka kartu pos dari Zaki</summary>
+ {card?<><img src={card.url} style={{display:'block',width:'100%',maxWidth:660,margin:'22px auto',boxShadow:'0 9px 24px #34255225'}} alt={text}/><button onClick={()=>preview(card.canvas,'Kartu Pos U21')}>Simpan kartu pos PNG</button></>:<div style={{whiteSpace:'pre-line',textAlign:'left'}}>{text}<br/>{card===false?<button onClick={()=>again(retry+1)}>Muat ulang kartu pos</button>:'Menyiapkan kartu pos…'}</div>}
+ <button onClick={()=>navigator.clipboard.writeText(text).then(()=>alert('Surat disalin'),()=>alert('Salin teks belum tersedia di browser ini'))}>Salin teks</button></details>
 }
 function Memory({r}){
- const [pic,set]=useState(null)
+ const [photos,set]=useState([]),[i,go]=useState(0),[pause,stop]=useState(false),[visible,see]=useState(false),[retry,again]=useState(0),el=useRef(null)
  useEffect(()=>{let active=true
- fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'memory',token:r.token,n:33})}).then(v=>v.json()).then(v=>{if(active&&v.pic)set(v.pic)}).catch(()=>{})
- return()=>{active=false}},[])
- return pic?<figure style={{margin:'30px auto',maxWidth:760,background:'#fffaf0',color:'#37243a',padding:'2%',transform:'rotate(-1deg)'}}><img alt="Dokumentasi mentoring U21 bulan Mei" style={{width:'100%'}} src={pic}/><figcaption style={{font:'italic 19px Georgia',padding:10}}>U21　·　31 Mei 2026</figcaption></figure>:null
+ const watcher=new IntersectionObserver(([entry])=>see(entry.isIntersecting),{threshold:.25});watcher.observe(el.current)
+ asset(r,'memory',33).then(v=>{if(active)set(v.photos?.length?v.photos:null)}).catch(()=>active&&set(null))
+ return()=>{active=false;watcher.disconnect()}},[r.token,retry])
+ const count=photos?.length||0,photo=photos?.[i],running=visible&&!pause
+ return <figure ref={el} style={{margin:'30px auto',maxWidth:760,background:'#fff8e6',color:'#253b64',padding:'16px',borderRadius:18,textAlign:'left'}}>
+ <style>{'@keyframes u21time{from{transform:scaleX(0)}to{transform:scaleX(1)}} @keyframes u21fade{from{opacity:.2}to{opacity:1}} .u21buttons button{font:600 14px system-ui;padding:10px 12px;min-width:0;width:auto;margin:0;background:#253b64;color:white;border-radius:22px}'}</style>
+ {!count?photos?'Memuat album U21…':<button onClick={()=>again(retry+1)}>Muat ulang album</button>:<>
+ <figcaption aria-live="polite" style={{display:'flex',justifyContent:'space-between',alignItems:'center',font:'italic 25px Georgia',marginBottom:12}}>{photo?photo.month+' 2026':'Sampai jumpa, U21!'}<small style={{font:'bold 14px system-ui'}}>{photo?(i+1)+' / '+count:'U21'}</small></figcaption>
+ <div style={{display:'flex',gap:5,marginBottom:14}}>{photos.map((v,j)=><div key={j} style={{background:'#dfd8cd',height:6,borderRadius:4,flex:1,overflow:'hidden'}}>{j<=i&&<div key={i} onAnimationEnd={()=>go(old=>old===j?old+1:old)} style={{height:'100%',background:'#cd503b',transformOrigin:'left',animation:j===i?'u21time 3s linear forwards':'none',animationPlayState:running?'running':'paused'}}/>}</div>)}</div>
+ <div style={{height:'clamp(210px,48vw,420px)',background:'#25253a',borderRadius:10,overflow:'hidden',display:'grid',placeItems:'center'}}>
+ {photo?<img key={i} alt={'Mentoring U21 bulan '+photo.month} src={photo.pic} style={{width:'100%',height:'100%',minHeight:0,objectFit:'contain',animation:'u21fade .45s'}}/>:<div style={{padding:24,color:'#fff8e6',font:'italic 28px/1.4 Georgia'}}>makasih udah jadi bagian dari U21.<br/>semangat masuk semester 4 yaa!</div>}
+ </div>
+ <div className="u21buttons" style={{display:'flex',gap:6,justifyContent:'space-between',marginTop:14,flexWrap:'wrap'}}>
+ <button aria-label="Foto sebelumnya" onClick={()=>go(i?i-1:count-1)}>←</button>
+ <button onClick={()=>{if(!photo){go(0);stop(false)}else stop(!pause)}}>{!photo?'Putar ulang':pause?'Lanjutkan':'Jeda • otomatis 3 dtk'}</button>
+ <button aria-label="Foto berikutnya" onClick={()=>go((i+1)%count)}>→</button></div></>}
+ </figure>
 }
 function preview(c,label='Story U21'){
  const d=document.createElement('dialog');d.innerHTML='<img alt="Story U21"><p>Di HP, tekan lama gambar untuk menyimpan.</p><a download="U21.png">Unduh PNG</a><button>Tutup</button>';document.body.append(d)
@@ -250,7 +289,7 @@ function Page(){
  {k==='gift'&&<Race s={s} send={send} p={p} host={host} time={clock+(r.offset||0)}/>}
  {n===32&&(p||host)&&<Studio s={s} r={r} host={host} send={send}/>}
  {p&&!demo&&n===33&&s.letter&&<Memory r={r}/>}
- {p&&(n===30||n===33)&&(s.letter?<Letter text={s.letter}/>:<p>Menunggu verifikasi perangkat oleh Kak Zaki.</p>)}
+ {p&&(n===30||n===33)&&(s.letter?<Letter text={s.letter} r={r}/>:<p>Menunggu verifikasi perangkat oleh Kak Zaki.</p>)}
  {p&&(n===31||n===33)&&<><textarea maxLength={150} placeholder="Komitmenku" value={draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150)} onChange={e=>change('promise',e.target.value)}/><button onClick={()=>poster(names[s.me],draft.promise??(draft['26-6']||draft['24-2']||'').slice(0,150))}>Unduh kartu PNG</button></>}
  {(labels.length||['vote','wall'].includes(k))?<p>{s.done?'✓ Tercatat · ':''}{s.total}/{ids.length} respons</p>:null}
  {p&&s.prizes.map(v=><details key={v.code} className="reward"><summary>{+v.k===n?"🎁 Ketuk untuk buka hadiahmu":"Hadiah saya"}</summary><article className="prize" key={v.code}>{demo?'SIMULASI • ':''}{names[v.i]} · 23 Des 2026<h2>GoPay Rp20.000</h2>{v.code}<p>{v.paid?'Sudah dibayar':'Screenshot dan kirim ke Kak Zaki via WhatsApp.'}</p></article></details>)}
