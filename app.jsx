@@ -83,22 +83,38 @@ function poster(name,copy,tag,votes,inline=false){
  return inline?c:preview(c,copy)
  }
  const future=tag.toLowerCase().includes('future')
- const lines=wrap(copy,835,'42px Georgia,serif')
- c.height=Math.max(1920,lines.length*59+770)
- box(0,0,1080,c.height,'#d7e3dd');box(41,42,998,c.height-84,ivory)
- text('U21   |   BSI Scholarship Unggulan',540,168,'bold 30px Arial')
- text(future?'Dear future me,':'Bridging the Gap',540,353,'italic 115px Georgia')
- text(future?'TO BE OPENED IN JUNE 2027':'MY REFLECTION',540,437,'bold 26px monospace','#97612a')
- lines.forEach((l,j)=>{box(120,563+j*59,840,1,'#dbcdb6');g.fillStyle=ink;g.font='42px Georgia,serif';g.textAlign='left';g.fillText(l,122,550+j*59,835)})
- text(name,540,c.height-201,'italic 60px Georgia')
- text('23 December 2026',540,c.height-130,'26px Arial')
+ const sections=copy.split('\u001e').map(part=>{
+ const [heading,...body]=part.split('\n')
+ return {heading,lines:wrap(body.join('\n').trim(),832,'italic 50px Georgia,serif')}
+ })
+ const height=sections.reduce((n,p)=>n+105+p.lines.length*65,0)
+ c.height=height+575
+ box(0,0,1080,c.height,'#c7ddd4');box(32,32,1016,c.height-64,ivory)
+ text('U21   |   BSI Scholarship Unggulan',540,113,'bold 27px Arial')
+ text(future?'Dear future me,':'Bridging the Gap',540,245,'italic 111px Georgia')
+ text(future?'A NOTE FOR ANOTHER DAY':'MY REFLECTION',540,309,'bold 26px monospace','#97612a')
+ let y=400
+ for(const [i,section] of sections.entries()){
+ g.textAlign='left';g.fillStyle='#00645f';g.font='bold 29px Arial'
+ g.fillText('0'+(i+1)+'    '+section.heading.toUpperCase(),110,y,850)
+ y+=69
+ for(const line of section.lines){
+ box(110,y+15,855,2,'#e3dac7');g.fillStyle='#2c3437';g.font='italic 50px Georgia,serif'
+ g.fillText(line,110,y,850);y+=65
+ }
+ y+=36
+ }
+ text(name,780,c.height-136,'italic 56px Georgia',ink,415)
+ text('23 December 2026',290,c.height-140,'28px Arial','#97612a',380)
  preview(c,future?'Dear future me':'Reflection')
 }
 function letterCanvas(message,ink){
  const c=document.createElement('canvas'),g=c.getContext('2d')
  c.width=1200
- const [title,...paras]=message.trim().split(/\n\s*\n/)
+ let [title,...paras]=message.trim().split(/\n\s*\n/)
+ 
  if(paras.at(-1)?.startsWith('—'))paras.pop()
+ if(!paras.length){paras.push(title);title='A note for you'}
  let rows=[],y,size=42
  do{
  rows=[];y=390;g.font=size+'px Georgia,serif'
@@ -116,7 +132,7 @@ function letterCanvas(message,ink){
  if(y<3780)break
  size-=2
  }while(size>16)
- c.height=Math.max(2134,Math.ceil(y+300))
+ c.height=Math.max(960,Math.ceil(y+320))
  const H=c.height,blue='#005953',red='#b77311',cream='#fff8e6'
  function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
  function type(t,x,y,font,color=blue,w=980){g.fillStyle=color;g.font=font;g.fillText(t,x,y,w)}
@@ -127,7 +143,7 @@ function letterCanvas(message,ink){
  g.restore();rect(24,24,1152,H-48,cream)
  for(let i=0;i<27000;i++)rect(Math.random()*1200,Math.random()*H,2,2,'#7956290d')
  type('U21   |   BSI Scholarship Unggulan',108,110,'bold 29px Arial')
- type('A Postcard to Your Fourth Semester',108,173,'italic 46px Georgia,serif',red,680)
+ type('A Postcard for the Road Ahead',108,173,'italic 46px Georgia,serif',red,680)
  type(title,106,298,'italic 82px Georgia,serif',blue,800)
  g.save();g.translate(948,79);g.rotate(.08)
  rect(0,0,168,201,red)
@@ -147,19 +163,19 @@ function letterCanvas(message,ink){
  return c
 }
 function asset(r,act,n){
- return fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act,token:r.token,n})}).then(res=>{if(!res.ok)throw Error();return res.json()})
+ return fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act,token:r.token,host:r.host,stage:r.stage,demo:r.demo,n})}).then(res=>{if(!res.ok)throw Error();return res.json()})
 }
 function Letter({text,r}){
  const [card,set]=useState(null),[retry,again]=useState(0)
  useEffect(()=>{let active=true;set(null)
  async function render(){
  let ink
- if(!r.demo){const v=await asset(r,'signature',r.n);if(!v.pic)throw Error();ink=new Image();ink.src=v.pic;await ink.decode()}
+ {const v=await asset(r,'signature',r.n);if(!v.pic)throw Error();ink=new Image();ink.src=v.pic;await ink.decode()}
  if(active){let canvas=letterCanvas(text,ink);set({canvas,url:canvas.toDataURL()})}
  }
  render().catch(()=>active&&set(false));return()=>{active=false}
  },[text,r.token,retry,r.n])
- return <details className="lesson envelope"><summary>Open your postcard from Zaki</summary>
+ return <details className="lesson envelope"><summary>{r.host?'Preview signed postcard':'Open your postcard from Zaki'}</summary>
  {card?<><img src={card.url} style={{display:'block',width:'100%',maxWidth:660,margin:'22px auto',boxShadow:'0 9px 24px #34255225'}} alt={text}/><button onClick={()=>preview(card.canvas,'Postcard')}>Save postcard PNG</button></>:<div style={{whiteSpace:'pre-line',textAlign:'left'}}>{text}<br/>{card===false?<button onClick={()=>again(retry+1)}>Retry postcard</button>:'Preparing postcard…'}</div>}
  <button onClick={()=>navigator.clipboard.writeText(text).then(()=>alert('Letter copied'),()=>alert('Copy is unavailable in this browser'))}>Copy text</button></details>
 }
@@ -208,7 +224,7 @@ function Memory({r}){
  <img alt={'Mentoring U21 bulan '+v.month} src={v.pic}/>
  <span>{v.month}<small>{String(j+1).padStart(2,'0')} / {photos.length}</small></span>
  </button></figure>)}</div>
- <div style={{textAlign:'center',font:'italic 23px/1.45 Georgia,serif'}}>Thanks for being part of this chapter.<br/>Here’s to your fourth semester!</div>
+ <div style={{textAlign:'center',font:'italic 23px/1.45 Georgia,serif'}}>Thanks for being part of this chapter.<br/>Here’s to wherever life takes you next.</div>
  <dialog ref={zoom} aria-label="Foto mentoring" onClick={()=>zoom.current.close()}><img alt="Foto mentoring"/><button>Close</button></dialog>
  </>}
  </div>
@@ -458,13 +474,14 @@ function Page(){
  {s.why&&<article>{s.why}</article>}{null}
  {host&&!s.shown&&<button onClick={()=>send('show')}>Close & reveal</button>}</>}
  {fields&&labels.map((l,i)=><label key={l}>{l}{p&&<textarea value={val(i)} maxLength={400} onChange={e=>change(n+'-'+i,e.target.value)}/>}</label>)}
- {fields&&p&&<><button onClick={()=>poster(names[s.me],labels.map((l,i)=>(k==='reflect'?['Where I am','My fourth semester goal','My next step'][i]:l)+'\n'+val(i)).join('\n\n'),s.title)}>Story PNG</button>{!s.done&&<button disabled={!labels.every((_,i)=>val(i).trim())} onClick={()=>send('answer',true)}>Done</button>}</>}
+ {fields&&p&&<><button onClick={()=>poster(names[s.me],labels.map((l,i)=>(k==='reflect'?['Where I am','My fourth semester goal','My next step'][i]:l)+'\n'+val(i)).join('\u001e'),s.title)}>Story PNG</button>{!s.done&&<button disabled={!labels.every((_,i)=>val(i).trim())} onClick={()=>send('answer',true)}>Done</button>}</>}
  {k==='wall'&&<>{p&&!s.done&&form(v=>send('answer',v),<><textarea name="msg" required maxLength={450}/><label><input type="checkbox" name="anon"/> Post anonymously</label><button>Send</button></>)}<div className="board">{s.wall.map((w,i)=><Note key={i} i={i} w={w} approve={host?()=>send('approve',w.id):null}/>)}</div>{s.wall.some(w=>w.ok)&&<button onClick={()=>poster('',s.wall.filter(w=>w.ok),'One last message')}>Wall PNG</button>}</>}
  {k==='gift'&&<Race s={s} send={send} p={p} host={host} time={clock+(r.offset||0)}/>}
  {n===32&&(p||host||mode==="stage")&&<Studio s={s} r={r} host={host} send={send}/>}
- {p&&!demo&&n===33&&s.letter&&<Memory r={r}/>}
+ {n===33&&(host||(!demo&&mode==='stage')||(p&&s.letter))&&<Memory r={r}/>}
+ {host&&n===30&&<Letter text={'Dear mentor,\n\nThis preview shows the postcard design and signature. Each participant will receive their own personal note.'} r={r}/>}
  {p&&(n===30||n===33)&&(s.letter?<Letter text={s.letter} r={r}/>:<p>Waiting for Zaki to verify this device.</p>)}
- {p&&n===33&&draft['27-0']&&<button onClick={()=>poster(names[s.me],['A letter to myself','My 2027 goal','One habit I will start'].map((t,i)=>t+'\n'+(draft['27-'+i]||'')).join('\n\n'),'Dear future me,')}>Save my letter again</button>}
+ {p&&n===33&&draft['27-0']&&<button onClick={()=>poster(names[s.me],['What I want to remember','A dream I’m working toward','One habit I will start'].map((t,i)=>t+'\n'+(draft['27-'+i]||'')).join('\u001e'),'Dear future me,')}>Save my letter again</button>}
  {(labels.length||['vote','wall'].includes(k))?<p>{s.done?'✓ Recorded · ':''}{s.total}/{ids.length} responses</p>:null}
  {p&&s.prizes.filter(v=>+v.k===n).map(v=><Reward key={v.code} v={v} demo={demo} name={names[v.i]}/> )}
  </section>
